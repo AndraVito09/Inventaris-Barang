@@ -161,6 +161,7 @@
         .nomor { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 10px; background: var(--hover); font-weight: 700; font-size: .85rem; font-variant-numeric: tabular-nums; }
         .kode { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85rem; padding: 4px 8px; border-radius: 8px; background: var(--hover); border: 1px solid var(--bs-border-color); }
         .tombol-aksi { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 7px 14px; font-size: .85rem; font-weight: 600; }
+        .btn-kunci-unit.tidak-bisa { opacity: .45; cursor: not-allowed; }
         .btn-hapus-unit.tidak-bisa { opacity: .45; cursor: not-allowed; }
         .btn-hapus-unit.tidak-bisa:hover { background: transparent; color: var(--merah); border-color: color-mix(in srgb, var(--merah) 45%, transparent); }
 
@@ -2013,6 +2014,11 @@
                 bg.title = kunci ? 'Buka kunci (izinkan dipinjam)' : 'Kunci barang (tidak bisa dipinjam)';
                 bg.setAttribute('aria-label', (kunci ? 'Buka kunci ' : 'Kunci ') + u.kode);
                 bg.setAttribute('aria-pressed', String(kunci));
+                if (!kunci && u.status === 'Dipinjam') {
+                    bg.classList.add('tidak-bisa');
+                    bg.setAttribute('aria-disabled', 'true');
+                    bg.title = 'Tidak bisa dikunci: barang sedang dipinjam';
+                }
 
                 const kondisi = KONDISI[u.kondisi] ? u.kondisi : 'Baik';
                 const bk = tr.querySelector('.badge-kondisi');
@@ -2128,6 +2134,15 @@
 
                 if (tombol.classList.contains('btn-kunci-unit')) {
                     const kunciBaru = !u.terkunci;
+                    if (kunciBaru && u.status === 'Dipinjam') {
+                        popup({
+                            icon: 'info',
+                            title: 'Barang tidak bisa dikunci',
+                            html: `<b>${esc(u.kode)}</b> (${esc(u.nama)})<br><span style="font-size:.9em">Barang sedang dipinjam. Kunci bisa dipasang setelah barang dikembalikan.</span>`,
+                            confirmButtonText: 'OK',
+                        });
+                        return;
+                    }
                     popup({
                         icon: kunciBaru ? 'warning' : 'question',
                         title: kunciBaru ? 'Kunci barang ini?' : 'Buka kunci barang ini?',
@@ -2135,7 +2150,6 @@
                             + (kunciBaru
                                 ? 'Selama terkunci, siapa pun tidak bisa meminjam barang ini sampai admin membuka kunci.'
                                 : 'Barang akan bisa dipinjam kembali.')
-                            + (kunciBaru && u.status === 'Dipinjam' ? '<br>Barang sedang dipinjam; kunci berlaku untuk peminjaman berikutnya.' : '')
                             + '</span>',
                         showCancelButton: true,
                         confirmButtonText: kunciBaru ? 'Ya, kunci' : 'Ya, buka kunci',
