@@ -157,6 +157,19 @@
         .pesan-cek { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 12px; font-size: .95rem; border: 1px solid var(--bs-border-color); background: var(--hover); color: var(--bs-secondary-color); }
         .pesan-cek.salah { color: var(--telat); border-color: color-mix(in srgb, var(--telat) 40%, transparent); background: color-mix(in srgb, var(--telat) 10%, transparent); }
 
+        .daftar-cari { display: grid; gap: 8px; }
+        .item-cari {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+            padding: 12px 14px; text-align: left; color: var(--bs-body-color);
+            border: 1px solid var(--bs-border-color); border-radius: 12px; background: var(--hover);
+            transition: border-color .15s, background .15s;
+        }
+        .item-cari:hover { border-color: var(--biru); background: color-mix(in srgb, var(--biru) 10%, transparent); }
+        .item-cari .nama-cari { font-weight: 700; overflow-wrap: anywhere; }
+        .item-cari .sub-cari { display: block; margin-top: 2px; font-size: .82rem; color: var(--bs-secondary-color); overflow-wrap: anywhere; }
+        .item-cari .kode-item { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .04em; }
+        .item-cari .badge-status { flex-shrink: 0; }
+
         .alert-blokir {
             display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; padding: 14px 16px;
             border-radius: 12px; color: var(--bs-body-color);
@@ -451,7 +464,7 @@
                     <div class="ikon-kotak"><i class="bi bi-upc-scan"></i></div>
                     <div style="min-width: 0;">
                         <h2 id="judul-cek" class="h5 fw-bold mb-1">Cek barang</h2>
-                        <div class="small text-secondary">Scan barcode untuk melihat detail dan lokasi penyimpanan barang.</div>
+                        <div class="small text-secondary">Scan barcode atau cari nama barang untuk melihat detail dan lokasi penyimpanan.</div>
                     </div>
                 </div>
             </div>
@@ -459,11 +472,11 @@
             <div class="papan-isi">
                 <form id="form-cek" class="row g-2" autocomplete="off" novalidate>
                     <div class="col">
-                        <label for="kode_cek" class="visually-hidden">Kode barang</label>
+                        <label for="kode_cek" class="visually-hidden">Kode atau nama barang</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="bi bi-upc-scan" aria-hidden="true"></i></span>
                             <input type="text" id="kode_cek" class="form-control kode-cek"
-                                   placeholder="Scan barcode atau ketik kode barang" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                                   placeholder="Scan barcode atau ketik nama barang" autocomplete="off" autocapitalize="characters" spellcheck="false">
                         </div>
                     </div>
                     <div class="col-auto">
@@ -747,6 +760,7 @@
 
         (function () {
             const URL_CEK   = @json(url('/peminjam/cek-barang'));
+            const URL_CARI  = @json(url('/peminjam/cari-barang'));
             const form      = document.getElementById('form-cek');
             const input     = document.getElementById('kode_cek');
             const hasil     = document.getElementById('hasil-cek');
@@ -930,6 +944,58 @@
                 hasil.replaceChildren(...bagian);
             };
 
+            const KELAS_STATUS = { Tersedia: 'b-hijau', Dipinjam: 'b-emas' };
+
+            const tampilkanDaftar = (d, kata) => {
+                const info = el('div', 'text-secondary small mb-2',
+                    d.total + ' barang cocok dengan "' + kata + '"'
+                    + (d.total > d.items.length ? ', menampilkan ' + d.items.length + ' teratas' : '')
+                    + '. Pilih salah satu untuk melihat detail.');
+
+                const daftar = el('div', 'daftar-cari');
+                d.items.forEach(it => {
+                    const tombol = el('button', 'item-cari');
+                    tombol.type = 'button';
+
+                    const kiri = el('span');
+                    kiri.style.minWidth = '0';
+                    const sub = el('span', 'sub-cari');
+                    if (it.merk_tipe) sub.append(it.merk_tipe + ' \u00b7 ');
+                    sub.append(el('span', 'kode-item', it.kode));
+                    kiri.append(el('span', 'nama-cari', it.nama), sub);
+
+                    const kelas = KELAS_STATUS[it.status] || 'b-merah';
+                    tombol.append(kiri, el('span', 'badge rounded-pill badge-status ' + kelas, it.status));
+
+                    tombol.addEventListener('click', () => {
+                        input.value = it.kode;
+                        clearTimeout(timer);
+                        cek();
+                    });
+                    daftar.append(tombol);
+                });
+
+                hasil.replaceChildren(info, daftar);
+            };
+
+            const cariNama = async (kata, id, pesanAsal) => {
+                if (kata.length < 2) { pesan(pesanAsal || 'Barang tidak ditemukan.', true); return; }
+                try {
+                    const respon = await fetch(`${URL_CARI}?q=${encodeURIComponent(kata)}`, {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!respon.ok) throw new Error('cari');
+                    const data = await respon.json();
+                    if (id !== idCek) return;
+
+                    if (data.items && data.items.length) tampilkanDaftar(data, kata);
+                    else pesan('Tidak ada barang dengan kode atau nama "' + kata + '".', true);
+                } catch (e) {
+                    if (id !== idCek) return;
+                    pesan(pesanAsal || 'Barang tidak ditemukan.', true);
+                }
+            };
+
             const cek = async () => {
                 const kode = input.value.trim();
                 const id = ++idCek;
@@ -946,7 +1012,7 @@
                     if (id !== idCek) return;
 
                     if (data.ok) tampilkan(data);
-                    else pesan(data.pesan || 'Barang tidak ditemukan.', true);
+                    else await cariNama(kode, id, data.pesan);
                 } catch (e) {
                     if (id !== idCek) return;
                     pesan('Gagal memeriksa barang. Periksa koneksi lalu coba lagi.', true);

@@ -27,6 +27,7 @@ Route::post('/peminjam/pinjam-guru', [PeminjamanController::class, 'simpanGuru']
 Route::get('/peminjam/barang/{nilai}', [PeminjamanController::class, 'cekBarang'])->middleware('throttle:60,1');
 Route::get('/peminjam/struk/{nilai}', [PeminjamanController::class, 'struk'])->middleware('throttle:30,1');
 Route::get('/peminjam/cek-barang/{nilai}', [PeminjamanController::class, 'detailBarang']);
+Route::get('/peminjam/cari-barang', [PeminjamanController::class, 'cariBarang']);
 
 Route::get('/peminjam/kembali', [PengembalianController::class, 'index']);
 Route::post('/peminjam/kembali/cek', [PengembalianController::class, 'cek'])->middleware('throttle:60,1');

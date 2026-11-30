@@ -235,6 +235,44 @@ class PeminjamanController extends Controller
         ]);
     }
 
+    public function cariBarang(Request $request)
+    {
+        $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:100'],
+        ]);
+
+        $kata = trim($request->q);
+
+        $dasar = Barang::query()->where(function ($w) use ($kata) {
+            $w->where('nama_barang', 'like', '%' . $kata . '%')
+              ->orWhere('merk_tipe', 'like', '%' . $kata . '%');
+        });
+
+        $total = (clone $dasar)->count();
+
+        $items = $dasar->orderBy('nama_barang')
+            ->orderBy('kode_barcode')
+            ->limit(20)
+            ->get()
+            ->map(function ($b) {
+                $blokir = $this->infoTerkunci($b);
+
+                return [
+                    'kode'      => $b->kode_barcode,
+                    'nama'      => $b->nama_barang,
+                    'merk_tipe' => trim((string) ($b->merk_tipe ?? '')) ?: null,
+                    'status'    => $blokir ? ucfirst($blokir['jenis']) : 'Tersedia',
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'ok'    => true,
+            'total' => $total,
+            'items' => $items,
+        ]);
+    }
+
     public function simpan(Request $request)
     {
         $tipe = $request->input('tipe_peminjam');
