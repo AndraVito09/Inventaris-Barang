@@ -14,8 +14,10 @@ use App\Http\Controllers\LogController;
 
 Route::get('/', [MenuController::class, 'index'])->name('menu');
 
-Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])
+$loginPath = trim(config('app.admin_login_path'), '/');
+
+Route::get($loginPath, [AuthController::class, 'showLoginForm'])->name('login');
+Route::post($loginPath, [AuthController::class, 'login'])
     ->name('login.process')
     ->middleware('throttle:5,1');
 

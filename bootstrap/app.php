@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
 
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
+        // Tamu yang membuka halaman admin diarahkan ke beranda, bukan ke form login,
+        // supaya URL login rahasia tidak terbongkar.
+        $middleware->redirectGuestsTo(fn () => url('/'));
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (HttpException $e, $request) {
@@ -24,8 +28,13 @@ return Application::configure(basePath: dirname(__DIR__))
                 return redirect(rtrim(url('/'), '/') . '/');
             }
 
-            return redirect()->route('login')
-                ->with('login_error', 'Sesi kamu sudah berakhir, silakan login lagi.');
+            // Hanya kembali ke form login jika memang sedang submit form login.
+            if ($request->routeIs('login.process')) {
+                return redirect()->route('login')
+                    ->with('login_error', 'Sesi kamu sudah berakhir, silakan login lagi.');
+            }
+
+            return redirect(rtrim(url('/'), '/') . '/');
         }
     });
     })->create();

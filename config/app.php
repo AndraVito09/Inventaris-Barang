@@ -135,4 +135,7 @@ return [
 
     'admin_password' => env('ADMIN_PASSWORD'),
 
+    // Path URL form login admin (tidak ditautkan di halaman publik).
+    'admin_login_path' => env('ADMIN_LOGIN_PATH', 'masuk-admin'),
+
 ];

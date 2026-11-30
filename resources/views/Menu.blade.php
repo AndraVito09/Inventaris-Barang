@@ -876,13 +876,6 @@
                     </li>
 
                     <li class="nav-item mt-2 mt-md-0">
-                        <a class="btn btn-outline-secondary btn-sm"
-                           href="{{ route('login') }}">
-                            Login admin
-                        </a>
-                    </li>
-
-                    <li class="nav-item mt-2 mt-md-0">
                         <button type="button"
                                 id="btnTema"
                                 class="btn btn-outline-secondary btn-sm btn-tema"
