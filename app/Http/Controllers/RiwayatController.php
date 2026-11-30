@@ -15,24 +15,28 @@ class RiwayatController extends Controller
 {
     private const PER_HALAMAN = 10;
 
-    // Barang yang belum dikembalikan selalu "Dipinjam", walaupun sudah lewat jatuh tempo.
+    // 3 status:
+    // - dipinjam               : belum dikembalikan (walaupun sudah lewat jatuh tempo)
+    // - selesai                : sudah dikembalikan tepat waktu
+    // - dikembalikan_terlambat : sudah dikembalikan, tapi melewati jatuh tempo
     private const OPSI_STATUS = [
-        'dipinjam'  => 'Dipinjam',
-        'selesai'   => 'Selesai',
+        'dipinjam'               => 'Dipinjam',
+        'selesai'                => 'Selesai',
+        'dikembalikan_terlambat' => 'Dikembalikan (Terlambat)',
     ];
 
     private const NAMA_BULAN = [
-        1 => 'Januari', 
-        2 => 'Februari', 
-        3 => 'Maret', 
+        1 => 'Januari',
+        2 => 'Februari',
+        3 => 'Maret',
         4 => 'April',
-        5 => 'Mei', 
-        6 => 'Juni', 
-        7 => 'Juli', 
+        5 => 'Mei',
+        6 => 'Juni',
+        7 => 'Juli',
         8 => 'Agustus',
-        9 => 'September', 
-        10 => 'Oktober', 
-        11 => 'November', 
+        9 => 'September',
+        10 => 'Oktober',
+        11 => 'November',
         12 => 'Desember',
     ];
 
@@ -123,6 +127,12 @@ class RiwayatController extends Controller
             "Laporan PDF riwayat peminjaman {$judul} ({$awal->format('d/m/Y')} - {$akhir->format('d/m/Y')}, {$rows->count()} data{$filter})"
         );
 
+        // Ringkasan otomatis mengikuti semua opsi status
+        $ringkasan = [];
+        foreach (self::OPSI_STATUS as $label) {
+            $ringkasan[$label] = $rows->where('status_label', $label)->count();
+        }
+
         return view('admin.Riwayat', [
             'laporan'   => true,
             'rows'      => $rows,
@@ -132,44 +142,41 @@ class RiwayatController extends Controller
             'cari'      => $cari,
             'statusLbl' => $status !== '' ? self::OPSI_STATUS[$status] : '',
             'namaFile'  => "laporan_peminjaman_{$nama}",
-            'ringkasan' => [
-                'Dipinjam'  => $rows->where('status_label', 'Dipinjam')->count(),
-                'Selesai'   => $rows->where('status_label', 'Selesai')->count(),
-            ],
+            'ringkasan' => $ringkasan,
         ]);
     }
 
     public function peminjam(Request $request): View
     {
         $request->validate([
-        'cari'     => ['nullable', 'string', 'max:100'],
-        'kategori' => ['nullable', 'integer'],
-    ]);
+            'cari'     => ['nullable', 'string', 'max:100'],
+            'kategori' => ['nullable', 'integer'],
+        ]);
 
-    $riwayat = Peminjaman::with(['barang', 'peminjam', 'semuaItem.barang'])
-        ->whereRaw('peminjaman.id_peminjaman = (select min(p2.id_peminjaman) from peminjaman as p2 where p2.id_peminjam = peminjaman.id_peminjam)')
-        ->when($request->filled('cari'), function ($q) use ($request) {
-            $q->whereHas('semuaItem.barang', fn ($b) => $b->where('nama_barang', 'like', '%' . $request->cari . '%'));
-        })
-        ->when($request->filled('kategori'), function ($q) use ($request) {
-            $q->whereHas('semuaItem.barang', fn ($b) => $b->where('id_kategori', $request->kategori));
-        })
-        ->orderByDesc('tgl_pinjam')
-        ->orderByDesc('id_peminjaman')
-        ->paginate(self::PER_HALAMAN)
-        ->withQueryString();
+        $riwayat = Peminjaman::with(['barang', 'peminjam', 'semuaItem.barang'])
+            ->whereRaw('peminjaman.id_peminjaman = (select min(p2.id_peminjaman) from peminjaman as p2 where p2.id_peminjam = peminjaman.id_peminjam)')
+            ->when($request->filled('cari'), function ($q) use ($request) {
+                $q->whereHas('semuaItem.barang', fn ($b) => $b->where('nama_barang', 'like', '%' . $request->cari . '%'));
+            })
+            ->when($request->filled('kategori'), function ($q) use ($request) {
+                $q->whereHas('semuaItem.barang', fn ($b) => $b->where('id_kategori', $request->kategori));
+            })
+            ->orderByDesc('tgl_pinjam')
+            ->orderByDesc('id_peminjaman')
+            ->paginate(self::PER_HALAMAN)
+            ->withQueryString();
 
-    $riwayat->getCollection()->each(function (Peminjaman $row) {
-        $row->setAttribute(
-            'nama_tampil',
-            $this->samarkanNama($row->peminjam->nama_peminjam ?? '-')
-        );
-    });
+        $riwayat->getCollection()->each(function (Peminjaman $row) {
+            $row->setAttribute(
+                'nama_tampil',
+                $this->samarkanNama($row->peminjam->nama_peminjam ?? '-')
+            );
+        });
 
-    return view('peminjam.riwayat-peminjaman', [
-        'riwayat'  => $riwayat,
-        'kategori' => Kategori::orderBy('nama_kategori')->get(),
-    ]);
+        return view('peminjam.riwayat-peminjaman', [
+            'riwayat'  => $riwayat,
+            'kategori' => Kategori::orderBy('nama_kategori')->get(),
+        ]);
     }
 
     private function bacaFilter(Request $request): array
@@ -187,7 +194,13 @@ class RiwayatController extends Controller
     private function labelStatus(Peminjaman $item): string
     {
         // Belum dikembalikan = Dipinjam (termasuk yang sudah lewat jatuh tempo)
-        return $item->tgl_kembali ? 'Selesai' : 'Dipinjam';
+        if (! $item->tgl_kembali) {
+            return 'Dipinjam';
+        }
+
+        $telat = $item->tgl_jatuh_tempo && $item->tgl_kembali->gt($item->tgl_jatuh_tempo);
+
+        return $telat ? 'Dikembalikan (Terlambat)' : 'Selesai';
     }
 
     private function queryAdmin(string $cari, string $status): Builder
@@ -223,8 +236,21 @@ class RiwayatController extends Controller
     private function filterStatus(Builder $query, string $status): Builder
     {
         return $query
-            ->when($status === 'selesai', fn(Builder $q) => $q->whereNotNull('tgl_kembali'))
-            ->when($status === 'dipinjam', fn(Builder $q) => $q->whereNull('tgl_kembali'));
+            // Belum dikembalikan
+            ->when($status === 'dipinjam', fn(Builder $q) => $q->whereNull('tgl_kembali'))
+
+            // Sudah dikembalikan tepat waktu
+            ->when($status === 'selesai', fn(Builder $q) => $q
+                ->whereNotNull('tgl_kembali')
+                ->where(fn(Builder $w) => $w
+                    ->whereNull('tgl_jatuh_tempo')
+                    ->orWhereColumn('tgl_kembali', '<=', 'tgl_jatuh_tempo')))
+
+            // Sudah dikembalikan tapi lewat jatuh tempo
+            ->when($status === 'dikembalikan_terlambat', fn(Builder $q) => $q
+                ->whereNotNull('tgl_kembali')
+                ->whereNotNull('tgl_jatuh_tempo')
+                ->whereColumn('tgl_kembali', '>', 'tgl_jatuh_tempo'));
     }
 
     private function samarkanNama(string $nama): string

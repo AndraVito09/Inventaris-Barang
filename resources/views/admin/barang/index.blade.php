@@ -1248,7 +1248,7 @@
                 <div class="modal-header">
                     <div>
                         <h2 class="modal-title fs-5 fw-bold" id="judulImport"><i class="bi bi-upload me-2"></i> Import Barang</h2>
-                        <div class="small text-body-secondary mt-1">Tambah banyak barang sekaligus dari file Excel (.xlsx, .xls) atau CSV.</div>
+                        <div class="small text-body-secondary mt-1">Tambah banyak barang sekaligus dari file Excel (.xlsx) atau CSV.</div>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
@@ -1265,9 +1265,9 @@
 
                     <div class="d-flex flex-wrap gap-2 mb-3">
                         <input type="file" id="fileImport" class="form-control w-auto flex-grow-1"
-                               accept=".xlsx,.xls,.csv" aria-label="Pilih file import">
+                               accept=".xlsx,.csv" aria-label="Pilih file import">
                         <button type="button" class="btn btn-outline-secondary" id="btnTemplateImport">
-                            <i class="bi bi-file-earmark-arrow-down me-1"></i> Download template
+                            <i class="bi bi-file-earmark-arrow-down me-1"></i> Download template (CSV)
                         </button>
                     </div>
 
@@ -1342,7 +1342,6 @@
 
     <script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ asset('vendor/sweetalert2/sweetalert2.all.min.js') }}"></script>
-    <script src="{{ asset('vendor/xlsx/xlsx.full.min.js') }}"></script>
     <script>
 
         (function () {
@@ -2817,7 +2816,7 @@
             }, true);
         })();
 
-        /* ===================== IMPORT BARANG (Excel / CSV) ===================== */
+        /* ===================== IMPORT BARANG (Excel .xlsx / CSV, tanpa library) ===================== */
         (function () {
             const byId = id => document.getElementById(id);
             const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -2858,6 +2857,162 @@
             const btnProses = byId('btnProsesImport');
             let siapKirim = [];
 
+            /* ---------- Parser CSV ---------- */
+            const parseCsv = teks => {
+                teks = teks.replace(/^\uFEFF/, '');
+                const barisPertama = teks.split(/\r?\n/, 1)[0] || '';
+                const hitung = ch => barisPertama.split(ch).length - 1;
+                const kandidat = [[';', hitung(';')], [',', hitung(',')], ['\t', hitung('\t')]];
+                const pemisah = kandidat.sort((a, b) => b[1] - a[1])[0][0];
+
+                const hasil = [];
+                let baris = [], sel = '', kutip = false;
+                for (let i = 0; i < teks.length; i++) {
+                    const c = teks[i];
+                    if (kutip) {
+                        if (c === '"') {
+                            if (teks[i + 1] === '"') { sel += '"'; i++; }
+                            else kutip = false;
+                        } else sel += c;
+                    } else if (c === '"') {
+                        kutip = true;
+                    } else if (c === pemisah) {
+                        baris.push(sel); sel = '';
+                    } else if (c === '\n' || c === '\r') {
+                        if (c === '\r' && teks[i + 1] === '\n') i++;
+                        baris.push(sel); sel = '';
+                        hasil.push(baris); baris = [];
+                    } else sel += c;
+                }
+                if (sel !== '' || baris.length) { baris.push(sel); hasil.push(baris); }
+                return hasil;
+            };
+
+            /* ---------- Pembaca XLSX (ZIP + XML) tanpa library ---------- */
+            const bacaZip = async buf => {
+                const dv = new DataView(buf);
+                const u8 = new Uint8Array(buf);
+                let eocd = -1;
+                for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) {
+                    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+                }
+                if (eocd < 0) throw new Error('Bukan file ZIP/XLSX yang valid.');
+
+                const jumlah = dv.getUint16(eocd + 10, true);
+                let p = dv.getUint32(eocd + 16, true);
+                const dec = new TextDecoder('utf-8');
+                const entri = {};
+
+                for (let i = 0; i < jumlah; i++) {
+                    if (dv.getUint32(p, true) !== 0x02014b50) break;
+                    const metode = dv.getUint16(p + 10, true);
+                    const ukuranKompres = dv.getUint32(p + 20, true);
+                    const lenNama = dv.getUint16(p + 28, true);
+                    const lenExtra = dv.getUint16(p + 30, true);
+                    const lenKomen = dv.getUint16(p + 32, true);
+                    const offsetLokal = dv.getUint32(p + 42, true);
+                    const nama = dec.decode(u8.subarray(p + 46, p + 46 + lenNama));
+                    entri[nama] = { metode, ukuranKompres, offsetLokal };
+                    p += 46 + lenNama + lenExtra + lenKomen;
+                }
+
+                const ambil = async nama => {
+                    const e = entri[nama];
+                    if (!e) return null;
+                    const lenNama = dv.getUint16(e.offsetLokal + 26, true);
+                    const lenExtra = dv.getUint16(e.offsetLokal + 28, true);
+                    const mulai = e.offsetLokal + 30 + lenNama + lenExtra;
+                    const data = u8.subarray(mulai, mulai + e.ukuranKompres);
+                    if (e.metode === 0) return dec.decode(data);
+                    if (e.metode !== 8) throw new Error('Metode kompresi ZIP tidak didukung.');
+                    if (typeof DecompressionStream === 'undefined') {
+                        throw new Error('Browser ini belum mendukung baca .xlsx. Simpan file sebagai CSV atau perbarui browser.');
+                    }
+                    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+                    return dec.decode(await new Response(stream).arrayBuffer());
+                };
+                return { ambil };
+            };
+
+            const parseXml = teks => {
+                const doc = new DOMParser().parseFromString(teks, 'application/xml');
+                if (doc.getElementsByTagName('parsererror').length) throw new Error('XML tidak valid.');
+                return doc;
+            };
+            const semua = (node, nama) => [...node.getElementsByTagNameNS('*', nama)];
+
+            const kolomKeIndeks = ref => {
+                const m = /^([A-Z]+)/i.exec(ref || '');
+                if (!m) return 0;
+                let n = 0;
+                for (const ch of m[1].toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+                return n - 1;
+            };
+
+            const parseXlsx = async buf => {
+                const zip = await bacaZip(buf);
+
+                const ss = await zip.ambil('xl/sharedStrings.xml');
+                const teksBersama = ss
+                    ? semua(parseXml(ss), 'si').map(si =>
+                        semua(si, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join(''))
+                    : [];
+
+                let jalur = 'xl/worksheets/sheet1.xml';
+                try {
+                    const wb = await zip.ambil('xl/workbook.xml');
+                    const rel = await zip.ambil('xl/_rels/workbook.xml.rels');
+                    if (wb && rel) {
+                        const sheet = semua(parseXml(wb), 'sheet')[0];
+                        const rid = sheet && (sheet.getAttribute('r:id')
+                            || sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+                        const target = semua(parseXml(rel), 'Relationship').find(r => r.getAttribute('Id') === rid);
+                        if (target) {
+                            const t = target.getAttribute('Target');
+                            jalur = t.startsWith('/') ? t.slice(1) : 'xl/' + t;
+                        }
+                    }
+                } catch (e) {}
+
+                const isiSheet = await zip.ambil(jalur);
+                if (!isiSheet) throw new Error('Sheet pertama tidak ditemukan.');
+
+                const hasil = [];
+                semua(parseXml(isiSheet), 'row').forEach(row => {
+                    const baris = [];
+                    semua(row, 'c').forEach(c => {
+                        const idx = kolomKeIndeks(c.getAttribute('r'));
+                        const tipe = c.getAttribute('t');
+                        const v = semua(c, 'v')[0];
+                        let nilai = '';
+                        if (tipe === 's') nilai = teksBersama[Number(v?.textContent)] ?? '';
+                        else if (tipe === 'inlineStr') nilai = semua(c, 't').map(t => t.textContent).join('');
+                        else if (tipe === 'b') nilai = v?.textContent === '1' ? 'TRUE' : 'FALSE';
+                        else nilai = v ? v.textContent : '';
+                        baris[idx] = nilai;
+                    });
+                    for (let i = 0; i < baris.length; i++) if (baris[i] === undefined) baris[i] = '';
+                    const nomorBaris = Number(row.getAttribute('r'));
+                    if (nomorBaris) hasil[nomorBaris - 1] = baris; else hasil.push(baris);
+                });
+                return hasil.map(r => r || []);
+            };
+
+            const bacaFile = async f => {
+                const nama = f.name.toLowerCase();
+                if (nama.endsWith('.xls')) {
+                    throw new Error('Format .xls lama tidak didukung. Simpan ulang file sebagai .xlsx atau CSV.');
+                }
+                if (nama.endsWith('.csv')) {
+                    return parseCsv(new TextDecoder('utf-8').decode(await f.arrayBuffer()));
+                }
+                if (nama.endsWith('.xlsx')) {
+                    return parseXlsx(await f.arrayBuffer());
+                }
+                throw new Error('Gunakan file .xlsx atau .csv.');
+            };
+
+            /* ---------- Validasi ---------- */
             const cocokkan = (v, daftar) => {
                 const n = norm(v);
                 return daftar.find(d => norm(d) === n) || '';
@@ -2911,14 +3066,11 @@
                 btnProses.disabled = true;
             };
 
+            /* ---------- Pilih file ---------- */
             elFile.addEventListener('change', async () => {
                 reset();
                 const f = elFile.files[0];
                 if (!f) return;
-                if (typeof XLSX === 'undefined') {
-                    popup({ icon: 'error', title: 'Library belum dimuat', text: 'File xlsx.full.min.js belum terpasang di public/vendor/xlsx/.' });
-                    return;
-                }
                 if (f.size > 5 * 1048576) {
                     popup({ icon: 'error', title: 'File terlalu besar', text: 'Maksimal 5 MB.' });
                     elFile.value = '';
@@ -2927,14 +3079,14 @@
 
                 let baris;
                 try {
-                    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-                    baris = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
+                    baris = await bacaFile(f);
                 } catch (e) {
-                    popup({ icon: 'error', title: 'File tidak bisa dibaca', text: 'Pastikan file berformat .xlsx, .xls, atau .csv.' });
+                    popup({ icon: 'error', title: 'File tidak bisa dibaca', text: e.message || 'Pastikan file berformat .xlsx atau .csv.' });
+                    elFile.value = '';
                     return;
                 }
 
-                baris = baris.filter(r => r.some(c => String(c).trim() !== ''));
+                baris = baris.filter(r => r.some(c => String(c ?? '').trim() !== ''));
                 if (baris.length < 2) {
                     popup({ icon: 'info', title: 'File kosong', text: 'Tidak ada data di bawah baris judul kolom.' });
                     return;
@@ -2994,22 +3146,28 @@
                 btnProses.disabled = valid.length === 0;
             });
 
+            /* ---------- Template CSV ---------- */
             byId('btnTemplateImport').addEventListener('click', () => {
-                if (typeof XLSX === 'undefined') {
-                    popup({ icon: 'error', title: 'Library belum dimuat', text: 'File xlsx.full.min.js belum terpasang di public/vendor/xlsx/.' });
-                    return;
-                }
                 const contoh = [
                     ['Nama Barang', 'Kode Barang', 'Kategori', 'Merk/Type', 'Ruang', 'Tempat', 'Kondisi', 'Keterangan', 'Catatan', 'Jumlah'],
                     ['Komputer', 'KMP', KATEGORI[0] ? KATEGORI[0].nama : 'Elektronik', 'Lenovo / V14', Object.keys(RUANG)[0] || '', Object.keys(TEMPAT)[0] || '', 'Baik', 'Tersedia', '', 5],
                 ];
-                const ws = XLSX.utils.aoa_to_sheet(contoh);
-                ws['!cols'] = [24, 12, 18, 20, 14, 14, 12, 12, 24, 8].map(w => ({ wch: w }));
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, ws, 'Template');
-                XLSX.writeFile(wb, 'template-import-barang.xlsx');
+                const sel = v => {
+                    const t = String(v ?? '');
+                    return /[";\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+                };
+                const csv = '\uFEFF' + contoh.map(r => r.map(sel).join(';')).join('\r\n');
+                const alamat = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                const a = document.createElement('a');
+                a.href = alamat;
+                a.download = 'template-import-barang.csv';
+                document.body.append(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(alamat), 1000);
             });
 
+            /* ---------- Kirim ke server ---------- */
             btnProses.addEventListener('click', () => {
                 if (!siapKirim.length) return;
                 const totalUnit = siapKirim.reduce((a, b) => a + b.jumlah, 0);

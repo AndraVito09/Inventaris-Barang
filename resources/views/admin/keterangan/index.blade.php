@@ -83,6 +83,7 @@
         }
         .btn-emas:hover { transform: translateY(-2px); }
         .btn-tema { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; }
+        .btn-reset { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 11px 18px; font-weight: 600; }
         [data-bs-theme="dark"] .ikon-bulan, [data-bs-theme="light"] .ikon-matahari { display: none; }
 
         .layout { display: flex; min-height: 100vh; }
@@ -211,6 +212,9 @@
             .tab-ket .nav-item { flex: 1 1 0; }
             .tab-ket .nav-link { width: 100%; justify-content: center; padding-left: 8px; padding-right: 8px; }
             .tombol-tambah { width: 100%; }
+
+            .cari-tombol { display: flex; gap: 8px; width: 100%; }
+            .cari-tombol .btn { flex: 1 1 0; }
 
             .tabel-ket thead { display: none; }
             .tabel-ket, .tabel-ket tbody { display: block; width: 100%; }
@@ -438,12 +442,22 @@
                             <div class="tab-content">
 
                                 <div class="tab-pane fade @if($tabAktif === 'kategori') show active @endif" id="pane-kategori" role="tabpanel" aria-labelledby="tab-kategori" tabindex="0">
-                                    <div class="row g-2 align-items-center mb-4">
+                                    <form class="row g-2 align-items-center mb-4 form-cari-ket" data-pane="kategori" role="search" onsubmit="return false;">
                                         <div class="col-12 col-md-6 col-lg-5">
                                             <div class="input-group">
                                                 <span class="input-group-text input-cari"><i class="bi bi-search"></i></span>
-                                                <input type="text" class="form-control input-cari cari-ket" data-pane="kategori"
+                                                <input type="text" class="form-control input-cari cari-ket"
                                                        placeholder="Cari nama kategori..." aria-label="Cari kategori" autocomplete="off">
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-auto">
+                                            <div class="cari-tombol d-md-flex gap-2">
+                                                <button type="submit" class="btn btn-emas">
+                                                    <i class="bi bi-search me-1"></i> Cari
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary btn-reset" hidden>
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                                                </button>
                                             </div>
                                         </div>
                                         <div class="col-12 col-md ms-md-auto text-md-end">
@@ -451,7 +465,7 @@
                                                 <i class="bi bi-plus-lg me-2"></i> Tambah Kategori
                                             </button>
                                         </div>
-                                    </div>
+                                    </form>
 
                                     <div class="table-responsive">
                                         <table class="table table-hover tabel-ket">
@@ -506,12 +520,22 @@
                                 </div>
 
                                 <div class="tab-pane fade @if($tabAktif === 'ruang') show active @endif" id="pane-ruang" role="tabpanel" aria-labelledby="tab-ruang" tabindex="0">
-                                    <div class="row g-2 align-items-center mb-4">
+                                    <form class="row g-2 align-items-center mb-4 form-cari-ket" data-pane="ruang" role="search" onsubmit="return false;">
                                         <div class="col-12 col-md-6 col-lg-5">
                                             <div class="input-group">
                                                 <span class="input-group-text input-cari"><i class="bi bi-search"></i></span>
-                                                <input type="text" class="form-control input-cari cari-ket" data-pane="ruang"
+                                                <input type="text" class="form-control input-cari cari-ket"
                                                        placeholder="Cari ruang..." aria-label="Cari ruang" autocomplete="off">
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-auto">
+                                            <div class="cari-tombol d-md-flex gap-2">
+                                                <button type="submit" class="btn btn-emas">
+                                                    <i class="bi bi-search me-1"></i> Cari
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary btn-reset" hidden>
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                                                </button>
                                             </div>
                                         </div>
                                         <div class="col-12 col-md ms-md-auto text-md-end">
@@ -519,7 +543,7 @@
                                                 <i class="bi bi-plus-lg me-2"></i> Tambah Ruang
                                             </button>
                                         </div>
-                                    </div>
+                                    </form>
 
                                     <div class="table-responsive">
                                         <table class="table table-hover tabel-ket">
@@ -583,12 +607,22 @@
                                 </div>
 
                                 <div class="tab-pane fade @if($tabAktif === 'tempat') show active @endif" id="pane-tempat" role="tabpanel" aria-labelledby="tab-tempat" tabindex="0">
-                                    <div class="row g-2 align-items-center mb-4">
+                                    <form class="row g-2 align-items-center mb-4 form-cari-ket" data-pane="tempat" role="search" onsubmit="return false;">
                                         <div class="col-12 col-md-6 col-lg-5">
                                             <div class="input-group">
                                                 <span class="input-group-text input-cari"><i class="bi bi-search"></i></span>
-                                                <input type="text" class="form-control input-cari cari-ket" data-pane="tempat"
+                                                <input type="text" class="form-control input-cari cari-ket"
                                                        placeholder="Cari tempat..." aria-label="Cari tempat" autocomplete="off">
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-auto">
+                                            <div class="cari-tombol d-md-flex gap-2">
+                                                <button type="submit" class="btn btn-emas">
+                                                    <i class="bi bi-search me-1"></i> Cari
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary btn-reset" hidden>
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                                                </button>
                                             </div>
                                         </div>
                                         <div class="col-12 col-md ms-md-auto text-md-end">
@@ -596,7 +630,7 @@
                                                 <i class="bi bi-plus-lg me-2"></i> Tambah Tempat
                                             </button>
                                         </div>
-                                    </div>
+                                    </form>
 
                                     <div class="table-responsive">
                                         <table class="table table-hover tabel-ket">
@@ -876,11 +910,16 @@
                 });
             });
 
-            document.querySelectorAll('.cari-ket').forEach(input => {
-                input.addEventListener('input', () => {
-                    const pane = input.dataset.pane;
+            /* ---------- Pencarian: Cari + Reset (seperti Daftar Barang) ---------- */
+            document.querySelectorAll('.form-cari-ket').forEach(form => {
+                const pane = byId('pane-' + form.dataset.pane);
+                const input = form.querySelector('.cari-ket');
+                const btnReset = form.querySelector('.btn-reset');
+                const kosong = pane.querySelector('[data-kosong]');
+                const baris = [...pane.querySelectorAll('tr.baris-ket')];
+
+                const saring = () => {
                     const q = input.value.trim().toLowerCase();
-                    const baris = [...byId('pane-' + pane).querySelectorAll('tr.baris-ket')];
                     let tampak = 0;
                     baris.forEach(tr => {
                         const cocok = !q || tr.dataset.cari.includes(q);
@@ -890,7 +929,16 @@
                             tr.querySelector('.nomor').textContent = tampak;
                         }
                     });
-                    byId('pane-' + pane).querySelector('[data-kosong]').hidden = tampak > 0;
+                    kosong.hidden = tampak > 0;
+                    btnReset.hidden = !q;
+                };
+
+                form.addEventListener('submit', e => { e.preventDefault(); saring(); });
+                input.addEventListener('input', saring);
+                btnReset.addEventListener('click', () => {
+                    input.value = '';
+                    saring();
+                    input.focus();
                 });
             });
 

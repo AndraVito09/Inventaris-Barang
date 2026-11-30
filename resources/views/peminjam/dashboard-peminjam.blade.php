@@ -267,7 +267,7 @@
         }
         .table tbody td { padding: 14px 16px; }
 
-        .badge-riw { font-weight: 700; border: 1px solid; }
+        .badge-riw { font-weight: 700; border: 1px solid; white-space: nowrap; }
         .badge-selesai { background: rgba(79, 214, 156, .12); border-color: rgba(79, 214, 156, .4); color: var(--ada); }
         .badge-pinjam { background: rgba(241, 181, 61, .12); border-color: rgba(241, 181, 61, .45); color: var(--emas-teks); }
         .badge-telat { background: rgba(214, 51, 79, .1); border-color: rgba(214, 51, 79, .4); color: var(--telat); }
@@ -602,12 +602,18 @@
                         <tbody>
                             @forelse ($riwayat as $row)
                                 @php
+                                    // Status sama dengan halaman admin:
+                                    // Dipinjam / Selesai / Dikembalikan (Terlambat)
                                     if ($row->tgl_kembali) {
-                                        $status = 'Selesai';
-                                        $kelas  = 'badge-selesai';
-                                    } elseif ($row->tgl_jatuh_tempo && $row->tgl_jatuh_tempo->isPast()) {
-                                        $status = 'Terlambat';
-                                        $kelas  = 'badge-telat';
+                                        $telatKembali = $row->tgl_jatuh_tempo && $row->tgl_kembali->gt($row->tgl_jatuh_tempo);
+
+                                        if ($telatKembali) {
+                                            $status = 'Dikembalikan (Terlambat)';
+                                            $kelas  = 'badge-telat';
+                                        } else {
+                                            $status = 'Selesai';
+                                            $kelas  = 'badge-selesai';
+                                        }
                                     } else {
                                         $status = 'Dipinjam';
                                         $kelas  = 'badge-pinjam';
@@ -742,15 +748,6 @@
                     el.classList.toggle('sisa-telat', telat);
                     el.classList.toggle('sisa-hampir', !telat && detik < 86400);
                     el.classList.toggle('sisa-aman', !telat && detik >= 86400);
-
-                    if (telat) {
-                        const badge = el.closest('tr')?.querySelector('.badge-riw');
-                        if (badge && badge.textContent.trim() !== 'Terlambat') {
-                            badge.textContent = 'Terlambat';
-                            badge.classList.remove('badge-pinjam');
-                            badge.classList.add('badge-telat');
-                        }
-                    }
                 });
             }
 
@@ -909,9 +906,6 @@
                     status.append(el('span', 'badge rounded-pill badge-status ' + kelasBlokir, LABEL_BLOKIR[blokir.jenis] || 'Tidak tersedia'));
                 } else {
                     status.append(el('span', 'badge rounded-pill badge-status b-hijau', 'Tersedia'));
-                }
-                if (blokir && blokir.jenis === 'dipinjam' && d.terlambat) {
-                    status.append(' ', el('span', 'badge rounded-pill badge-status b-merah', 'Terlambat'));
                 }
                 if (d.terkunci && (!blokir || blokir.jenis !== 'terkunci')) {
                     status.append(' ', el('span', 'badge rounded-pill badge-status b-merah', 'Terkunci'));

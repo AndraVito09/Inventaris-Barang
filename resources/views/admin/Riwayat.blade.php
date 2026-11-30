@@ -43,8 +43,8 @@
         .c { text-align: center; }
 
         .s-selesai   { color: #0a7a5c; font-weight: 700; }
-        .s-terlambat { color: #c0245c; font-weight: 700; }
         .s-dipinjam  { color: #a06a00; font-weight: 700; }
+        .s-dikembalikan-terlambat { color: #c0245c; font-weight: 700; }
 
         .kosong { text-align: center; padding: 30px !important; color: #555; }
         .foot { margin-top: 12px; font-size: 10px; color: #666; border-top: 1px solid #bbb; padding-top: 5px; }
@@ -114,7 +114,7 @@
                     <th style="width: 105px;">Tgl Pinjam</th>
                     <th style="width: 105px;">Jatuh Tempo</th>
                     <th style="width: 105px;">Tgl Kembali</th>
-                    <th class="c" style="width: 70px;">Status</th>
+                    <th class="c" style="width: 90px;">Status</th>
                 </tr>
             </thead>
             <tbody>
@@ -146,7 +146,7 @@
                         <td>{{ $item->tgl_pinjam?->format('d/m/Y H:i') ?? '-' }}</td>
                         <td>{{ $item->tgl_jatuh_tempo?->format('d/m/Y H:i') ?? '-' }}</td>
                         <td>{{ $item->tgl_kembali?->format('d/m/Y H:i') ?? '-' }}</td>
-                        <td class="c s-{{ strtolower($item->status_label) }}">{{ $item->status_label }}</td>
+                        <td class="c s-{{ \Illuminate\Support\Str::slug($item->status_label) }}">{{ $item->status_label }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="8" class="kosong">Tidak ada transaksi pada periode ini.</td></tr>
@@ -243,7 +243,7 @@
         .tabel-data tbody td { padding: 16px; border-color: var(--bs-border-color); }
         .nomor { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 10px; background: var(--hover); font-weight: 700; font-size: .85rem; font-variant-numeric: tabular-nums; }
 
-        .badge-status { font-weight: 600; border: 1px solid; padding: .45em .85em; }
+        .badge-status { font-weight: 600; border: 1px solid; padding: .45em .85em; white-space: nowrap; }
         .b-hijau { color: var(--ada); background: color-mix(in srgb, var(--ada) 12%, transparent); border-color: color-mix(in srgb, var(--ada) 40%, transparent); }
         .b-emas { color: var(--emas-teks); background: color-mix(in srgb, var(--emas-teks) 12%, transparent); border-color: color-mix(in srgb, var(--emas-teks) 40%, transparent); }
         .b-merah { color: var(--telat); background: color-mix(in srgb, var(--telat) 12%, transparent); border-color: color-mix(in srgb, var(--telat) 40%, transparent); }
@@ -313,8 +313,13 @@
 
         $statusTransaksi = function ($item) {
             if ($item->tgl_kembali) {
-                return ['Selesai', 'b-hijau'];
+                $telat = $item->tgl_jatuh_tempo && $item->tgl_kembali->gt($item->tgl_jatuh_tempo);
+
+                return $telat
+                    ? ['Dikembalikan (Terlambat)', 'b-merah']
+                    : ['Selesai', 'b-hijau'];
             }
+
             return ['Dipinjam', 'b-emas'];
         };
     @endphp
@@ -650,7 +655,7 @@
         .tabel-data tbody td { padding: 16px; border-color: var(--bs-border-color); }
         .nomor { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 10px; background: var(--hover); font-weight: 700; font-size: .85rem; font-variant-numeric: tabular-nums; }
 
-        .badge-status { font-weight: 600; border: 1px solid; padding: .45em .85em; }
+        .badge-status { font-weight: 600; border: 1px solid; padding: .45em .85em; white-space: nowrap; }
         .b-hijau { color: var(--ada); background: color-mix(in srgb, var(--ada) 12%, transparent); border-color: color-mix(in srgb, var(--ada) 40%, transparent); }
         .b-emas { color: var(--emas-teks); background: color-mix(in srgb, var(--emas-teks) 12%, transparent); border-color: color-mix(in srgb, var(--emas-teks) 40%, transparent); }
         .b-merah { color: var(--telat); background: color-mix(in srgb, var(--telat) 12%, transparent); border-color: color-mix(in srgb, var(--telat) 40%, transparent); }
@@ -858,8 +863,13 @@
         // Status transaksi + warna badge
         $statusTransaksi = function ($item) {
             if ($item->tgl_kembali) {
-                return ['Selesai', 'b-hijau'];
+                $telat = $item->tgl_jatuh_tempo && $item->tgl_kembali->gt($item->tgl_jatuh_tempo);
+
+                return $telat
+                    ? ['Dikembalikan (Terlambat)', 'b-merah']
+                    : ['Selesai', 'b-hijau'];
             }
+
             return ['Dipinjam', 'b-emas'];
         };
     @endphp
