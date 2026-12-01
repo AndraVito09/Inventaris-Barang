@@ -168,6 +168,7 @@
         .tabel-unit .col-aksi { white-space: nowrap; }
         .tabel-unit .col-aksi .tombol-aksi { white-space: nowrap; flex-shrink: 0; }
         .tabel-unit .col-aksi .btn-kunci { min-width: 40px; padding-left: 10px; padding-right: 10px; }
+        .tabel-unit tbody tr.unit-hilang .kode { border-color: color-mix(in srgb, var(--merah) 50%, transparent); }
         .tabel-unit .col-status { white-space: nowrap; }
         .tabel-unit .col-status .badge-kunci { display: inline-flex; align-items: center; margin-top: 4px; }
         .tabel-unit tbody tr.unit-terkunci .kode { border-color: color-mix(in srgb, var(--ungu) 50%, transparent); }
@@ -752,6 +753,7 @@
                                                         <span class="badge rounded-pill badge-status stok-chip b-emas {{ $g['dipinjam'] ? '' : 'stok-nol' }}"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>{{ $g['dipinjam'] }} dipinjam</span>
                                                         <span class="badge rounded-pill badge-status stok-chip b-biru {{ $nDigunakan ? '' : 'stok-nol' }}"><i class="bi bi-person-check" aria-hidden="true"></i>{{ $nDigunakan }} digunakan</span>
                                                         <span class="badge rounded-pill badge-status stok-chip b-ungu {{ $nKunci ? '' : 'stok-nol' }}"><i class="bi bi-lock-fill" aria-hidden="true"></i>{{ $nKunci }} dikunci</span>
+                                                        <span class="badge rounded-pill badge-status stok-chip b-merah {{ $g['hilang'] ? '' : 'stok-nol' }}"><i class="bi bi-question-octagon" aria-hidden="true"></i>{{ $g['hilang'] }} hilang</span>
                                                     </div>
                                                 </td>
 
@@ -829,6 +831,7 @@
                                 <span class="badge rounded-pill badge-status b-biru" id="detDiperbaiki"></span>
                                 <span class="badge rounded-pill badge-status b-biru" id="detDigunakan"></span>
                                 <span class="badge rounded-pill badge-status b-ungu" id="detTerkunci"></span>
+                                <span class="badge rounded-pill badge-status b-merah" id="detHilang"></span>
                             </div>
                         </div>
                     </div>
@@ -1310,6 +1313,11 @@
         <input type="hidden" name="terkunci" id="nilaiKunci" value="1">
     </form>
 
+    <form method="POST" id="formHilang" class="d-none">
+        @csrf @method('PATCH')
+        <input type="hidden" name="hilang" id="nilaiHilang" value="1">
+    </form>
+
     <div class="modal fade" id="modalLihatFoto" tabindex="-1" aria-labelledby="judulLihatFoto" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
@@ -1445,6 +1453,7 @@
 
         const formHapus = document.getElementById('formHapus');
         const formKunci = document.getElementById('formKunci');
+        const formHilang = document.getElementById('formHilang');
 
         (function () {
             const byId = id => document.getElementById(id);
@@ -1458,6 +1467,7 @@
             const URL_CETAK_MASSAL = @json(route('barang.cetak-massal'));
             const URL_FOTO = @json(route('barang.foto'));
             const URL_KUNCI = @json(route('barang.kunci', '__ID__'));
+            const URL_HILANG = @json(route('barang.hilang', '__ID__'));
             const url = (tpl, id) => tpl.replace('__ID__', id);
 
             const MAKS = 100;
@@ -1908,14 +1918,17 @@
                 'Tersedia':  'b-hijau',
                 'Digunakan': 'b-biru',
                 'Dipinjam':  'b-emas',
+                'Hilang':    'b-merah',
             };
 
             const ketUnit = u => {
+                if (u.status === 'Hilang') return 'Hilang';
                 if (u.status === 'Dipinjam') return 'Dipinjam';
                 return KET[u.keterangan] ? u.keterangan : u.status;
             };
 
             const statusExport = u => {
+                if (u.status === 'Hilang') return 'Hilang';
                 if (u.status === 'Dipinjam') return 'Dipinjam';
                 if (u.kondisi === 'Rusak') return 'Rusak';
                 if (u.kondisi === 'Diperbaiki') return 'Diperbaiki';
@@ -1926,6 +1939,7 @@
             const alasanTakBisaHapus = u => {
                 const a = [];
                 if (u.status === 'Dipinjam') a.push('sedang dipinjam');
+                if (u.status === 'Hilang') a.push('berstatus hilang');
                 if (u.kondisi === 'Rusak') a.push('kondisi rusak');
                 if (u.kondisi === 'Diperbaiki') a.push('sedang diperbaiki');
                 if (u.keterangan === 'Digunakan') a.push('sedang digunakan');
@@ -1984,6 +1998,7 @@
                     + '<td class="col-kondisi"><span class="badge rounded-pill badge-status badge-kondisi"><i class="bi me-1" aria-hidden="true"></i><span></span></span></td>'
                     + '<td class="col-aksi text-end"><div class="d-inline-flex flex-nowrap justify-content-end gap-2">'
                     + '<button type="button" class="btn tombol-aksi btn-kunci btn-kunci-unit"><i class="bi" aria-hidden="true"></i></button>'
+                    + '<button type="button" class="btn tombol-aksi btn-kunci btn-hilang-unit"><i class="bi" aria-hidden="true"></i></button>'
                     + '<button type="button" class="btn btn-outline-info tombol-aksi btn-cetak-unit"><i class="bi bi-upc-scan"></i> Cetak</button>'
                     + '<button type="button" class="btn btn-outline-secondary tombol-aksi btn-edit-unit"><i class="bi bi-pencil-square"></i> Edit</button>'
                     + '<button type="button" class="btn btn-outline-danger tombol-aksi btn-hapus-unit"><i class="bi bi-trash3"></i> Hapus</button>'
@@ -2013,11 +2028,21 @@
                 bg.title = kunci ? 'Buka kunci (izinkan dipinjam)' : 'Kunci barang (tidak bisa dipinjam)';
                 bg.setAttribute('aria-label', (kunci ? 'Buka kunci ' : 'Kunci ') + u.kode);
                 bg.setAttribute('aria-pressed', String(kunci));
-                if (!kunci && u.status === 'Dipinjam') {
+                if (!kunci && (u.status === 'Dipinjam' || u.status === 'Hilang')) {
                     bg.classList.add('tidak-bisa');
                     bg.setAttribute('aria-disabled', 'true');
-                    bg.title = 'Tidak bisa dikunci: barang sedang dipinjam';
+                    bg.title = u.status === 'Hilang'
+                        ? 'Tidak bisa dikunci: barang berstatus hilang'
+                        : 'Tidak bisa dikunci: barang sedang dipinjam';
                 }
+
+                const hilang = u.status === 'Hilang';
+                tr.classList.toggle('unit-hilang', hilang);
+                const bhl = tr.querySelector('.btn-hilang-unit');
+                bhl.classList.add(hilang ? 'btn-outline-success' : 'btn-outline-danger');
+                bhl.querySelector('i').classList.add(hilang ? 'bi-check2-circle' : 'bi-question-octagon');
+                bhl.title = hilang ? 'Tandai ditemukan (kembali Tersedia)' : 'Tandai hilang';
+                bhl.setAttribute('aria-label', (hilang ? 'Tandai ditemukan ' : 'Tandai hilang ') + u.kode);
 
                 const kondisi = KONDISI[u.kondisi] ? u.kondisi : 'Baik';
                 const bk = tr.querySelector('.badge-kondisi');
@@ -2107,6 +2132,7 @@
                 set('detDiperbaiki', hitung(u => kon(u) === 'Diperbaiki'), 'diperbaiki');
                 set('detDigunakan',  hitung(u => u.keterangan === 'Digunakan' && !u.terkunci), 'digunakan');
                 set('detTerkunci',   nKunciJs, 'dikunci');
+                set('detHilang',     hitung(u => u.status === 'Hilang'), 'hilang');
                 byId('detTerkunci').hidden = false;
 
                 byId('detCari').value = '';
@@ -2133,6 +2159,15 @@
 
                 if (tombol.classList.contains('btn-kunci-unit')) {
                     const kunciBaru = !u.terkunci;
+                    if (kunciBaru && u.status === 'Hilang') {
+                        popup({
+                            icon: 'info',
+                            title: 'Barang tidak bisa dikunci',
+                            html: `<b>${esc(u.kode)}</b> (${esc(u.nama)})<br><span style="font-size:.9em">Barang berstatus hilang. Tandai ditemukan dulu jika barang sudah kembali.</span>`,
+                            confirmButtonText: 'OK',
+                        });
+                        return;
+                    }
                     if (kunciBaru && u.status === 'Dipinjam') {
                         popup({
                             icon: 'info',
@@ -2160,17 +2195,42 @@
                         byId('nilaiKunci').value = kunciBaru ? '1' : '0';
                         formKunci.submit();
                     });
+                } else if (tombol.classList.contains('btn-hilang-unit')) {
+                    const hilangBaru = u.status !== 'Hilang';
+                    const infoPinjam = hilangBaru && u.status === 'Dipinjam'
+                        ? 'Barang sedang dipinjam. Peminjaman aktifnya ditutup dengan status Hilang dan barang tidak bisa lagi dikembalikan lewat scan struk. '
+                        : '';
+                    popup({
+                        icon: hilangBaru ? 'warning' : 'question',
+                        title: hilangBaru ? 'Tandai barang hilang?' : 'Barang sudah ditemukan?',
+                        html: `<b>${esc(u.kode)}</b> (${esc(u.nama)})<br><span style="font-size:.9em">`
+                            + (hilangBaru
+                                ? infoPinjam + 'Selama berstatus hilang, barang tidak bisa dipinjam.'
+                                : 'Status barang kembali menjadi Tersedia dan bisa dipinjam lagi.')
+                            + '</span>',
+                        showCancelButton: true,
+                        confirmButtonText: hilangBaru ? 'Ya, tandai hilang' : 'Ya, sudah ditemukan',
+                        cancelButtonText: 'Batal',
+                        ...(hilangBaru ? { confirmButtonColor: '#dc3545', customClass: { confirmButton: 'swal-merah' } } : {}),
+                    }).then(r => {
+                        if (!r.isConfirmed) return;
+                        try { sessionStorage.setItem('bukaDetailJenis', String(jenisAktif)); } catch (err) {}
+                        formHilang.action = url(URL_HILANG, u.id);
+                        byId('nilaiHilang').value = hilangBaru ? '1' : '0';
+                        formHilang.submit();
+                    });
                 } else if (tombol.classList.contains('btn-cetak-unit')) {
                     window.open(url(URL_CETAK, u.id), '_blank');
                 } else if (tombol.classList.contains('btn-edit-unit')) {
                     dariDetailKe(modalEdit, () => {
                         formEdit.action = url(URL_UBAH, u.id);
-                        const dipinjam = u.status === 'Dipinjam';
+                        const dipinjam = u.status === 'Dipinjam' || u.status === 'Hilang';
+                        const sebabKunci = u.status === 'Hilang' ? 'berstatus hilang' : 'sedang dipinjam';
                         inKodeEdit.value = u.kode;
                         inKodeEdit.dataset.asal = u.kode;
                         inKodeEdit.readOnly = dipinjam;
                         byId('infoEditKode').textContent = dipinjam
-                            ? 'Kode tidak bisa diubah selama barang sedang dipinjam.'
+                            ? `Kode tidak bisa diubah selama barang ${sebabKunci}.`
                             : 'Huruf, angka, dan tanda hubung (-). Jika diganti, label barcode harus dicetak ulang.';
                         byId('editNama').value = u.nama;
                         byId('editKategori').value = g.kat_id;
@@ -2187,7 +2247,7 @@
                         selRuangEdit.disabled = dipinjam;
                         selLemariEdit.disabled = dipinjam;
                         infoEditLokasi.textContent = dipinjam
-                            ? 'Ruang dan tempat tidak bisa diubah selama barang sedang dipinjam.'
+                            ? `Ruang dan tempat tidak bisa diubah selama barang ${sebabKunci}.`
                             : TEKS_LOKASI;
 
                         byId('editKondisi').value = KONDISI[u.kondisi] ? u.kondisi : 'Baik';

@@ -17,8 +17,12 @@ class DashboardController extends Controller
         $barangDipakai   = Barang::where(function ($q) {
                                     $q->where('keterangan', 'Digunakan')->orWhere('terkunci', true);
                                 })->count();
-        $sedangDipinjam = Peminjaman::whereNull('tgl_kembali')->count();
+        $barangHilang   = Barang::where('status_barang', 'Hilang')->count();
+        $sedangDipinjam = Peminjaman::whereNull('tgl_kembali')
+                                    ->where('status_peminjaman', '!=', 'Hilang')
+                                    ->count();
         $terlambat      = Peminjaman::whereNull('tgl_kembali')
+                                    ->where('status_peminjaman', '!=', 'Hilang')
                                     ->where('tgl_jatuh_tempo', '<', now())
                                     ->count();
 
@@ -30,6 +34,7 @@ class DashboardController extends Controller
             'barangDiperbaiki',
             'barangDipakai',
             'sedangDipinjam',
+            'barangHilang',
             'terlambat'
         ));
     }

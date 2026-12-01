@@ -15,14 +15,11 @@ class RiwayatController extends Controller
 {
     private const PER_HALAMAN = 10;
 
-    // 3 status:
-    // - dipinjam               : belum dikembalikan (walaupun sudah lewat jatuh tempo)
-    // - selesai                : sudah dikembalikan tepat waktu
-    // - dikembalikan_terlambat : sudah dikembalikan, tapi melewati jatuh tempo
     private const OPSI_STATUS = [
         'dipinjam'               => 'Dipinjam',
         'selesai'                => 'Selesai',
         'dikembalikan_terlambat' => 'Dikembalikan (Terlambat)',
+        'hilang'                 => 'Hilang',
     ];
 
     private const NAMA_BULAN = [
@@ -193,7 +190,10 @@ class RiwayatController extends Controller
 
     private function labelStatus(Peminjaman $item): string
     {
-        // Belum dikembalikan = Dipinjam (termasuk yang sudah lewat jatuh tempo)
+        if ($item->status_peminjaman === 'Hilang') {
+            return 'Hilang';
+        }
+
         if (! $item->tgl_kembali) {
             return 'Dipinjam';
         }
@@ -236,17 +236,18 @@ class RiwayatController extends Controller
     private function filterStatus(Builder $query, string $status): Builder
     {
         return $query
-            // Belum dikembalikan
-            ->when($status === 'dipinjam', fn(Builder $q) => $q->whereNull('tgl_kembali'))
+            ->when($status === 'dipinjam', fn(Builder $q) => $q
+                ->whereNull('tgl_kembali')
+                ->where('status_peminjaman', '!=', 'Hilang'))
 
-            // Sudah dikembalikan tepat waktu
+            ->when($status === 'hilang', fn(Builder $q) => $q->where('status_peminjaman', 'Hilang'))
+
             ->when($status === 'selesai', fn(Builder $q) => $q
                 ->whereNotNull('tgl_kembali')
                 ->where(fn(Builder $w) => $w
                     ->whereNull('tgl_jatuh_tempo')
                     ->orWhereColumn('tgl_kembali', '<=', 'tgl_jatuh_tempo')))
 
-            // Sudah dikembalikan tapi lewat jatuh tempo
             ->when($status === 'dikembalikan_terlambat', fn(Builder $q) => $q
                 ->whereNotNull('tgl_kembali')
                 ->whereNotNull('tgl_jatuh_tempo')

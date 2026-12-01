@@ -7,6 +7,7 @@ use App\Models\Barang;
 use App\Models\Jenis_barang;
 use App\Models\Kategori;
 use App\Models\Activity_log;
+use App\Models\Peminjaman;
 use App\Support\Kode;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
@@ -121,6 +122,8 @@ class BarangController extends Controller
                     && !$u->terkunci)->count(),
 
                 'dipinjam' => $dipinjam,
+
+                'hilang' => $units->where('status_barang', 'Hilang')->count(),
 
                 'units' => $units->map(function ($u) {
                     return [
@@ -741,7 +744,9 @@ class BarangController extends Controller
 
         $kodeLama = $barang->kode_barcode;
 
-        if ($barang->status_barang === 'Dipinjam') {
+        $statusTerkunci = in_array($barang->status_barang, ['Dipinjam', 'Hilang'], true);
+
+        if ($statusTerkunci) {
             unset($data['kode_barcode']);
         }
 
@@ -751,7 +756,7 @@ class BarangController extends Controller
             ? null
             : $merkTipe;
 
-        if ($barang->status_barang === 'Dipinjam') {
+        if ($statusTerkunci) {
             unset($data['keterangan'], $data['catatan']);
         } else {
             $catatan = $data['keterangan'] === 'Digunakan'
@@ -956,6 +961,10 @@ class BarangController extends Controller
             $alasan[] = 'sedang dipinjam';
         }
 
+        if ($barang->status_barang === 'Hilang') {
+            $alasan[] = 'berstatus hilang';
+        }
+
         if ($barang->kondisi === 'Rusak') {
             $alasan[] = 'kondisi rusak';
         }
@@ -1011,6 +1020,11 @@ class BarangController extends Controller
 
         $kunci = (bool) $data['terkunci'];
 
+        if ($kunci && $barang->status_barang === 'Hilang') {
+            return redirect()->route('barang.index')
+                ->with('error', "Barang {$barang->kode_barcode} berstatus hilang dan tidak bisa dikunci.");
+        }
+
         if (
             (bool) $barang->terkunci === $kunci &&
             $barang->keterangan === ($kunci ? 'Digunakan' : 'Tersedia')
@@ -1045,6 +1059,72 @@ class BarangController extends Controller
             $kunci
                 ? "Barang {$barang->kode_barcode} dikunci dan keterangannya menjadi Digunakan."
                 : "Gembok barang {$barang->kode_barcode} dibuka dan keterangannya menjadi Tersedia."
+        );
+    }
+
+    public function hilang(Request $request, Barang $barang)
+    {
+        $data = $request->validate([
+            'hilang' => ['required', 'boolean'],
+        ]);
+
+        $hilang = (bool) $data['hilang'];
+        $kode = $barang->kode_barcode;
+        $dariDipinjam = false;
+        $berubah = false;
+
+        DB::transaction(function () use ($barang, $hilang, &$dariDipinjam, &$berubah) {
+            $b = Barang::whereKey($barang->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($hilang) {
+                if ($b->status_barang === 'Hilang') {
+                    return;
+                }
+
+                $aktif = Peminjaman::where('id_barang', $b->id_barang)
+                    ->whereNull('tgl_kembali')
+                    ->where('status_peminjaman', '!=', 'Hilang')
+                    ->get();
+
+                $dariDipinjam = $aktif->isNotEmpty() || $b->status_barang === 'Dipinjam';
+
+                $aktif->each(fn (Peminjaman $p) => $p->update(['status_peminjaman' => 'Hilang']));
+
+                $b->status_barang = 'Hilang';
+                $b->save();
+                $berubah = true;
+
+                return;
+            }
+
+            if ($b->status_barang !== 'Hilang') {
+                return;
+            }
+
+            $b->status_barang = 'Tersedia';
+            $b->save();
+            $berubah = true;
+        });
+
+        if (! $berubah) {
+            return redirect()->route('barang.index')
+                ->with('info', 'Status barang sudah sesuai.');
+        }
+
+        Activity_log::catat_aktivitas_admin(
+            'ubah',
+            'barang',
+            $barang->id_barang,
+            $hilang
+                ? "Tandai barang {$kode} ({$barang->nama_barang}) hilang" . ($dariDipinjam ? ' saat sedang dipinjam; transaksi ditutup sebagai Hilang' : '')
+                : "Barang {$kode} ({$barang->nama_barang}) ditemukan; status kembali Tersedia"
+        );
+
+        return redirect()->route('barang.index')->with(
+            'success',
+            $hilang
+                ? "Barang {$kode} ditandai hilang."
+                : "Barang {$kode} ditandai ditemukan dan kembali Tersedia."
         );
     }
 

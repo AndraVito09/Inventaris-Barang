@@ -36,6 +36,7 @@
             --c-diperbaiki: #7c4dcc;
             --c-dipakai: #e2701a;
             --c-dipinjam: #d99a14;
+            --c-hilang: #64748b;
         }
 
         [data-bs-theme="dark"] {
@@ -52,6 +53,7 @@
             --c-diperbaiki: #b69cff;
             --c-dipakai: #ff9f5a;
             --c-dipinjam: #f1b53d;
+            --c-hilang: #a3b1c9;
         }
         :root { --emas: #f1b53d; }
 
@@ -188,6 +190,7 @@
         .k-diperbaiki { --c: var(--c-diperbaiki); }
         .k-dipakai    { --c: var(--c-dipakai); }
         .k-dipinjam   { --c: var(--c-dipinjam); }
+        .k-hilang     { --c: var(--c-hilang); }
 
         .layanan { display: block; padding: 2rem; border-radius: 14px; background: var(--emas); color: #1a1405; text-decoration: none; transition: transform .2s, background .2s; }
         .layanan:hover { background: #f7c55c; color: #1a1405; transform: translateY(-3px); }
@@ -271,6 +274,7 @@
             ['kelas' => 'k-diperbaiki', 'nama' => 'Diperbaiki', 'jumlah' => (int) ($barangDiperbaiki ?? 0)],
             ['kelas' => 'k-dipakai',    'nama' => 'Digunakan',    'jumlah' => (int) ($barangDipakai ?? 0)],
             ['kelas' => 'k-dipinjam',   'nama' => 'Dipinjam',   'jumlah' => (int) ($sedangDipinjam ?? 0)],
+            ['kelas' => 'k-hilang',     'nama' => 'Hilang',     'jumlah' => (int) ($barangHilang ?? 0)],
         ];
     @endphp
 

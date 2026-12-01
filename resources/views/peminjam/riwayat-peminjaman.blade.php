@@ -121,6 +121,7 @@
         .badge-status { font-weight: 700; border: 1px solid; }
         .badge-selesai { background: rgba(79, 214, 156, .12); border-color: rgba(79, 214, 156, .4); color: var(--sukses); }
         .badge-pinjam { background: rgba(241, 181, 61, .12); border-color: rgba(241, 181, 61, .45); color: var(--emas-teks); }
+        .badge-hilang { background: rgba(214, 51, 79, .1); border-color: rgba(214, 51, 79, .4); color: #d6334f; }
 
         .sisa-waktu { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .sisa-aman   { color: var(--sukses); }
@@ -289,9 +290,10 @@
                     <tbody>
                         @forelse ($riwayat as $row)
                             @php
-                                // Barang yang belum dikembalikan tetap berstatus "Dipinjam",
-                                // meskipun sudah melewati jatuh tempo (info telat ada di kolom Sisa Waktu).
-                                if ($row->tgl_kembali) {
+                                if ($row->status_peminjaman === 'Hilang') {
+                                    $status = 'Hilang';
+                                    $kelas  = 'badge-hilang';
+                                } elseif ($row->tgl_kembali) {
                                     $status = 'Selesai';
                                     $kelas  = 'badge-selesai';
                                 } else {
@@ -322,7 +324,9 @@
                                     @endif
                                 </td>
                                 <td data-label="Sisa Waktu">
-                                    @if ($row->tgl_kembali)
+                                    @if ($row->status_peminjaman === 'Hilang')
+                                        <span class="text-secondary">-</span>
+                                    @elseif ($row->tgl_kembali)
                                         <span class="text-secondary">Selesai</span>
                                     @elseif ($row->tgl_jatuh_tempo)
                                         <span class="sisa-waktu" data-tempo="{{ $row->tgl_jatuh_tempo->timestamp }}">...</span>

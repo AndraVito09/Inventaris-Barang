@@ -110,6 +110,8 @@ Route::middleware('auth')->group(function () {
 
     Route::patch('/barang/{barang}/kunci', [BarangController::class, 'kunci'])->name('barang.kunci');
 
+    Route::patch('/barang/{barang}/hilang', [BarangController::class, 'hilang'])->name('barang.hilang');
+
     Route::patch('/barang/{id}/keterangan', [BarangController::class, 'keterangan'])
     ->name('barang.keterangan');
 

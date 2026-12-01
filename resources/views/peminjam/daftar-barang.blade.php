@@ -149,6 +149,7 @@
         .badge-tersedia { background: rgba(79, 214, 156, .12); border-color: rgba(79, 214, 156, .4); color: var(--sukses); }
         .badge-dipinjam { background: rgba(241, 181, 61, .12); border-color: rgba(241, 181, 61, .45); color: var(--emas-teks); }
         .badge-digunakan { color: var(--aksen); background: color-mix(in srgb, var(--aksen) 12%, transparent); border-color: color-mix(in srgb, var(--aksen) 40%, transparent); }
+        .badge-hilang { color: var(--merah); background: color-mix(in srgb, var(--merah) 12%, transparent); border-color: color-mix(in srgb, var(--merah) 40%, transparent); }
         .badge-terkunci { color: var(--merah); background: color-mix(in srgb, var(--merah) 12%, transparent); border-color: color-mix(in srgb, var(--merah) 40%, transparent); }
 
         .kondisi-baik       { color: var(--sukses); background: color-mix(in srgb, var(--sukses) 12%, transparent); border-color: color-mix(in srgb, var(--sukses) 40%, transparent); }
@@ -285,7 +286,9 @@
                 $ket = in_array($ket, ['Tersedia', 'Digunakan', 'Dipinjam'], true) ? $ket : null;
                 $kunci = (bool) ($u->terkunci ?? false);
 
-                if ($kunci) {
+                if ($statusAsli === 'Hilang') {
+                    $label = 'Hilang';
+                } elseif ($kunci) {
                     $label = 'Terkunci';
                 } elseif ($statusAsli !== 'Tersedia') {
                     $label = $statusAsli;
@@ -317,7 +320,8 @@
                 'tersedia'   => count(array_filter($units, fn ($x) => $x['status'] === 'Tersedia' && $x['kondisi'] === 'Baik')),
                 'digunakan'  => count(array_filter($units, fn ($x) => $x['status'] === 'Digunakan')),
                 'terkunci'   => count(array_filter($units, fn ($x) => $x['status'] === 'Terkunci')),
-                'dipinjam'   => count(array_filter($units, fn ($x) => !in_array($x['status'], ['Tersedia', 'Digunakan', 'Terkunci'], true))),
+                'dipinjam'   => count(array_filter($units, fn ($x) => !in_array($x['status'], ['Tersedia', 'Digunakan', 'Terkunci', 'Hilang'], true))),
+                'hilang'     => count(array_filter($units, fn ($x) => $x['status'] === 'Hilang')),
                 'rusak'      => count(array_filter($units, fn ($x) => $x['kondisi'] === 'Rusak')),
                 'diperbaiki' => count(array_filter($units, fn ($x) => $x['kondisi'] === 'Diperbaiki')),
                 'baik'       => count(array_filter($units, fn ($x) => $x['kondisi'] === 'Baik')),
@@ -464,6 +468,9 @@
                                         @if ($g['terkunci'])
                                             <span class="badge rounded-pill badge-status stok-chip badge-terkunci"><i class="bi bi-lock-fill me-1" aria-hidden="true"></i>{{ $g['terkunci'] }} terkunci</span>
                                         @endif
+                                        @if ($g['hilang'])
+                                            <span class="badge rounded-pill badge-status stok-chip badge-hilang"><i class="bi bi-question-octagon me-1" aria-hidden="true"></i>{{ $g['hilang'] }} hilang</span>
+                                        @endif
                                     </div>
                                 </td>
 
@@ -531,6 +538,7 @@
                                 <span class="badge rounded-pill badge-status badge-dipinjam" id="detDipinjam"></span>
                                 <span class="badge rounded-pill badge-status badge-digunakan" id="detDigunakan"></span>
                                 <span class="badge rounded-pill badge-status badge-terkunci" id="detTerkunci"></span>
+                                <span class="badge rounded-pill badge-status badge-hilang" id="detHilang"></span>
                             </div>
                         </div>
                     </div>
@@ -673,7 +681,7 @@
 
                 const b = tr.querySelector('.badge-stat');
                 b.textContent = u.status;
-                const kelasStatus = { 'Tersedia': 'badge-tersedia', 'Digunakan': 'badge-digunakan', 'Terkunci': 'badge-terkunci' };
+                const kelasStatus = { 'Tersedia': 'badge-tersedia', 'Digunakan': 'badge-digunakan', 'Terkunci': 'badge-terkunci', 'Hilang': 'badge-hilang' };
                 b.classList.add(kelasStatus[u.status] || 'badge-dipinjam');
                 if (u.status === 'Terkunci') {
                     const ikonKunci = document.createElement('i');
@@ -706,6 +714,8 @@
                 byId('detDigunakan').hidden = !g.digunakan;
                 byId('detTerkunci').textContent = g.terkunci + ' terkunci';
                 byId('detTerkunci').hidden = !g.terkunci;
+                byId('detHilang').textContent = g.hilang + ' hilang';
+                byId('detHilang').hidden = !g.hilang;
                 byId('detCari').value = '';
                 detBody.replaceChildren(...g.units.map(u => barisUnit(u, g)), kosongUnit);
                 kosongUnit.hidden = g.units.length > 0;

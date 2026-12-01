@@ -443,7 +443,7 @@
         }
 
         function tampilkanAlert(data) {
-            const terkunci = ['rusak', 'diperbaiki', 'dipinjam', 'digunakan', 'terkunci'].includes(data.jenis);
+            const terkunci = ['rusak', 'diperbaiki', 'dipinjam', 'digunakan', 'terkunci', 'hilang'].includes(data.jenis);
             alertBarang.classList.toggle('alert-danger', terkunci);
             alertBarang.classList.toggle('alert-warning', !terkunci);
             alertJudul.textContent = data.judul || (terkunci ? 'Barang tidak bisa dipinjam' : 'Barang tidak ditemukan');

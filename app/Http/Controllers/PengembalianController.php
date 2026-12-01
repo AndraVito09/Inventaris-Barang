@@ -37,6 +37,7 @@ class PengembalianController extends Controller
         $q = Peminjaman::with('barang')
             ->where('id_peminjam', $pinjam->id_peminjam)
             ->whereNull('tgl_kembali')
+            ->where('status_peminjaman', '!=', 'Hilang')
             ->orderBy('id_peminjaman');
 
         if ($kunci) {
@@ -82,6 +83,10 @@ class PengembalianController extends Controller
             return response()->json(['ok' => false, 'pesan' => 'Barang pada struk ini sudah dikembalikan.'], 422);
         }
 
+        if ($belumKembali->isEmpty()) {
+            return response()->json(['ok' => false, 'pesan' => 'Barang pada struk ini dinyatakan hilang. Hubungi admin.'], 422);
+        }
+
         return response()->json([
             'ok'   => true,
             'data' => [
@@ -124,8 +129,6 @@ class PengembalianController extends Controller
                 ]);
 
             $item->barang?->update(['status_barang' => 'Tersedia']);
-
-            $pinjam->barang?->update(['status_barang' => 'Tersedia']);
 
             $menit = $terlambat ? (int) $batas->diffInMinutes($sekarang, true) : 0;
 

@@ -48,6 +48,14 @@ class PeminjamanController extends Controller
         $status  = strtolower(trim((string) $barang->status_barang));
         $ket     = strtolower(trim((string) $barang->keterangan));
 
+        if ($status === 'hilang') {
+            return [
+                'jenis' => 'hilang',
+                'judul' => 'Barang hilang',
+                'pesan' => "{$barang->nama_barang} berstatus hilang dan tidak bisa dipinjam.",
+            ];
+        }
+
         if (str_contains($kondisi, 'rusak')) {
             return [
                 'jenis' => 'rusak',
@@ -134,6 +142,7 @@ class PeminjamanController extends Controller
                                     $q->where('keterangan', 'Digunakan')->orWhere('terkunci', true);
                                 })->count(),
             'sedangDipinjam'   => Barang::where('status_barang', 'Dipinjam')->count(),
+            'barangHilang'     => Barang::where('status_barang', 'Hilang')->count(),
             'terlambat'        => Peminjaman::where('status_peminjaman', 'Dipinjam')
                                     ->where('tgl_jatuh_tempo', '<', now())->count(),
             'riwayat'          => $riwayat,

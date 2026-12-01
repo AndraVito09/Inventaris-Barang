@@ -44,6 +44,7 @@
 
         .s-selesai   { color: #0a7a5c; font-weight: 700; }
         .s-dipinjam  { color: #a06a00; font-weight: 700; }
+        .s-hilang    { color: #c0245c; font-weight: 700; }
         .s-dikembalikan-terlambat { color: #c0245c; font-weight: 700; }
 
         .kosong { text-align: center; padding: 30px !important; color: #555; }
@@ -312,6 +313,10 @@
         $adaFilterP = $cariP !== '' || $kategoriP !== '';
 
         $statusTransaksi = function ($item) {
+            if ($item->status_peminjaman === 'Hilang') {
+                return ['Hilang', 'b-merah'];
+            }
+
             if ($item->tgl_kembali) {
                 $telat = $item->tgl_jatuh_tempo && $item->tgl_kembali->gt($item->tgl_jatuh_tempo);
 
@@ -425,7 +430,9 @@
                                         <td class="col-pinjam" data-label="Dipinjam">{{ $item->tgl_pinjam?->format('d/m/Y H:i') ?? '-' }}</td>
                                         <td class="col-tempo" data-label="Jatuh tempo">{{ $item->tgl_jatuh_tempo?->format('d/m/Y H:i') ?? '-' }}</td>
                                         <td class="col-sisa" data-label="Sisa waktu">
-                                            @if ($item->tgl_kembali)
+                                            @if ($item->status_peminjaman === 'Hilang')
+                                                <span class="text-body-secondary">-</span>
+                                            @elseif ($item->tgl_kembali)
                                                 <span class="text-body-secondary">Selesai</span>
                                             @elseif ($item->tgl_jatuh_tempo)
                                                 <span class="sisa-waktu" data-tempo="{{ $item->tgl_jatuh_tempo->timestamp }}">...</span>
@@ -853,15 +860,17 @@
 
         $adaFilter = $cari !== '' || $status !== '';
 
-        // Daftar nama bulan untuk modal unduh (cadangan jika controller tidak mengirim $namaBulan)
         $namaBulan = $namaBulan ?? [
             1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
             5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
             9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
         ];
 
-        // Status transaksi + warna badge
         $statusTransaksi = function ($item) {
+            if ($item->status_peminjaman === 'Hilang') {
+                return ['Hilang', 'b-merah'];
+            }
+
             if ($item->tgl_kembali) {
                 $telat = $item->tgl_jatuh_tempo && $item->tgl_kembali->gt($item->tgl_jatuh_tempo);
 
@@ -1109,7 +1118,9 @@
                                                 <td class="col-pinjam" data-label="Dipinjam">{{ $item->tgl_pinjam?->format('d/m/Y H:i') ?? '-' }}</td>
                                                 <td class="col-kembali" data-label="Dikembalikan">{{ $item->tgl_kembali?->format('d/m/Y H:i') ?? '-' }}</td>
                                                 <td class="col-sisa" data-label="Sisa waktu">
-                                                    @if ($item->tgl_kembali)
+                                                    @if ($item->status_peminjaman === 'Hilang')
+                                                        <span class="text-body-secondary">-</span>
+                                                    @elseif ($item->tgl_kembali)
                                                         <span class="text-body-secondary">Selesai</span>
                                                     @elseif ($item->tgl_jatuh_tempo)
                                                         <span class="sisa-waktu" data-tempo="{{ $item->tgl_jatuh_tempo->timestamp }}">...</span>

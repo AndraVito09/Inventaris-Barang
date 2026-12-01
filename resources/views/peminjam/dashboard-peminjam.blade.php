@@ -43,6 +43,7 @@
             --c-diperbaiki: #7c4dcc;
             --c-dipakai: #e2701a;
             --c-dipinjam: #d99a14;
+            --c-hilang: #64748b;
         }
 
         [data-bs-theme="dark"] {
@@ -65,6 +66,7 @@
             --c-diperbaiki: #b69cff;
             --c-dipakai: #ff9f5a;
             --c-dipinjam: #f1b53d;
+            --c-hilang: #a3b1c9;
         }
         :root { --emas: #f1b53d; }
 
@@ -131,6 +133,7 @@
         .k-diperbaiki { --c: var(--c-diperbaiki); }
         .k-dipakai    { --c: var(--c-dipakai); }
         .k-dipinjam   { --c: var(--c-dipinjam); }
+        .k-hilang     { --c: var(--c-hilang); }
         .peringatan { color: var(--telat); font-weight: 500; }
 
         .form-control { min-height: 48px; background-color: var(--input); border-color: var(--bs-border-color); color: var(--bs-body-color); border-radius: 10px; }
@@ -394,6 +397,7 @@
             ['kelas' => 'k-diperbaiki', 'nama' => 'Diperbaiki', 'jumlah' => (int) ($barangDiperbaiki ?? 0)],
             ['kelas' => 'k-dipakai',    'nama' => 'Digunakan',  'jumlah' => (int) ($barangDipakai ?? 0)],
             ['kelas' => 'k-dipinjam',   'nama' => 'Dipinjam',   'jumlah' => (int) ($sedangDipinjam ?? 0)],
+            ['kelas' => 'k-hilang',     'nama' => 'Hilang',     'jumlah' => (int) ($barangHilang ?? 0)],
         ];
     @endphp
 
@@ -604,7 +608,10 @@
                                 @php
                                     // Status sama dengan halaman admin:
                                     // Dipinjam / Selesai / Dikembalikan (Terlambat)
-                                    if ($row->tgl_kembali) {
+                                    if ($row->status_peminjaman === 'Hilang') {
+                                        $status = 'Hilang';
+                                        $kelas  = 'badge-telat';
+                                    } elseif ($row->tgl_kembali) {
                                         $telatKembali = $row->tgl_jatuh_tempo && $row->tgl_kembali->gt($row->tgl_jatuh_tempo);
 
                                         if ($telatKembali) {
@@ -658,7 +665,9 @@
                                         @endif
                                     </td>
                                     <td data-label="Sisa Waktu">
-                                        @if ($row->tgl_kembali)
+                                        @if ($row->status_peminjaman === 'Hilang')
+                                            <span class="text-secondary">-</span>
+                                        @elseif ($row->tgl_kembali)
                                             <span class="text-secondary">Selesai</span>
                                         @elseif ($row->tgl_jatuh_tempo)
                                             <span class="sisa-waktu" data-tempo="{{ $row->tgl_jatuh_tempo->timestamp }}">...</span>
@@ -805,6 +814,7 @@
                 terkunci: 'Terkunci',
                 digunakan: 'Digunakan',
                 dipinjam: 'Dipinjam',
+                hilang: 'Hilang',
             };
 
             const pesan = (teks, salah) => {
