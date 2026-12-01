@@ -26,12 +26,17 @@ class AkunController extends Controller
             'name'     => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash',
                            Rule::unique('admin', 'username')->ignore($user->id_admin, 'id_admin')],
+            'email'    => ['required', 'email', 'max:150',
+                           Rule::unique('admin', 'email')->ignore($user->id_admin, 'id_admin')],
             'foto'     => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'name.required'       => 'Nama wajib diisi.',
             'username.required'   => 'Username wajib diisi.',
             'username.unique'     => 'Username sudah dipakai.',
             'username.alpha_dash' => 'Username hanya boleh huruf, angka, strip, dan underscore.',
+            'email.required'      => 'Email wajib diisi (dipakai untuk reset password).',
+            'email.email'         => 'Format email tidak valid.',
+            'email.unique'        => 'Email sudah dipakai admin lain.',
             'foto.image'          => 'File harus berupa gambar.',
             'foto.mimes'          => 'Foto harus berformat JPG, PNG, atau WEBP.',
             'foto.max'            => 'Ukuran foto maksimal 2 MB.',
@@ -39,6 +44,7 @@ class AkunController extends Controller
 
         $user->nama_admin = $data['name'];
         $user->username   = $data['username'];
+        $user->email      = strtolower($data['email']);
 
         if ($request->boolean('hapus_foto') && $user->foto) {
             Storage::disk('public')->delete($user->foto);
@@ -82,6 +88,7 @@ class AkunController extends Controller
         $data = $request->validateWithBag('tambah', [
             'name'     => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:admin,username'],
+            'email'    => ['required', 'email', 'max:150', 'unique:admin,email'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
             'foto'     => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
@@ -89,6 +96,9 @@ class AkunController extends Controller
             'username.required'   => 'Username wajib diisi.',
             'username.unique'     => 'Username sudah dipakai.',
             'username.alpha_dash' => 'Username hanya boleh huruf, angka, strip, dan underscore.',
+            'email.required'      => 'Email wajib diisi (dipakai untuk reset password).',
+            'email.email'         => 'Format email tidak valid.',
+            'email.unique'        => 'Email sudah dipakai admin lain.',
             'password.required'   => 'Password wajib diisi.',
             'password.min'        => 'Password minimal 6 karakter.',
             'password.confirmed'  => 'Konfirmasi password tidak cocok.',
@@ -100,7 +110,8 @@ class AkunController extends Controller
         $admin = new Admin();
         $admin->nama_admin = $data['name'];
         $admin->username   = $data['username'];
-        $admin->password   = $data['password']; 
+        $admin->email      = strtolower($data['email']);
+        $admin->password   = $data['password'];
 
         if ($request->hasFile('foto')) {
             $admin->foto = $request->file('foto')->store('foto-admin', 'public');

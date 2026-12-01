@@ -387,12 +387,21 @@
                                             @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                         </div>
 
-                                        <div class="mb-4">
+                                        <div class="mb-3">
                                             <label for="username" class="form-label">Username</label>
                                             <input type="text" id="username" name="username" value="{{ old('username', $user->username) }}"
                                                    autocomplete="username"
                                                    class="form-control @error('username') is-invalid @enderror" required>
                                             @error('username') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                        </div>
+
+                                        <div class="mb-4">
+                                            <label for="email" class="form-label">Email</label>
+                                            <input type="email" id="email" name="email" value="{{ old('email', $user->email) }}"
+                                                   autocomplete="email"
+                                                   class="form-control @error('email') is-invalid @enderror" required>
+                                            <div class="form-text">Dipakai untuk mengirim link reset password.</div>
+                                            @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                         </div>
 
                                         <button type="submit" class="btn btn-emas px-4">Simpan perubahan</button>
@@ -554,6 +563,16 @@
                                    class="form-control @if ($errors->tambah->has('username')) is-invalid @endif" required>
                             @if ($errors->tambah->has('username'))
                                 <div class="invalid-feedback">{{ $errors->tambah->first('username') }}</div>
+                            @endif
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="t_email" class="form-label">Email</label>
+                            <input type="email" id="t_email" name="email" value="{{ old('email') }}" autocomplete="off"
+                                   class="form-control @if ($errors->tambah->has('email')) is-invalid @endif" required>
+                            <div class="form-text">Dipakai untuk mengirim link reset password.</div>
+                            @if ($errors->tambah->has('email'))
+                                <div class="invalid-feedback">{{ $errors->tambah->first('email') }}</div>
                             @endif
                         </div>
 

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id" data-bs-theme="dark">
 <head>
@@ -560,6 +559,16 @@
                 mengelola inventaris barang.
             </p>
 
+            @if (session('status'))
+                <div class="alert alert-success alert-dismissible alert-login" role="alert">
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+
+                    <div>{{ session('status') }}</div>
+
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+                </div>
+            @endif
+
             @if (session('login_error') || session('error') || $errors->any())
                 <div class="alert alert-danger alert-dismissible alert-login" role="alert">
                     <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
@@ -621,6 +630,12 @@
                             <i class="bi bi-eye" id="ikonPassword"></i>
                         </button>
                     </div>
+                </div>
+
+                <div class="text-end mb-1">
+                    <a href="{{ route('password.request') }}" class="small text-decoration-none">
+                        Lupa password?
+                    </a>
                 </div>
 
                 <button type="submit" class="btn btn-emas w-100 mt-2">

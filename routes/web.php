@@ -11,6 +11,7 @@ use App\Http\Controllers\PengembalianController;
 use App\Http\Controllers\BarangController;
 use App\Http\Controllers\RiwayatController;
 use App\Http\Controllers\LogController;
+use App\Http\Controllers\LupaPasswordController;
 
 Route::get('/', [MenuController::class, 'index'])->name('menu');
 
@@ -20,6 +21,15 @@ Route::get($loginPath, [AuthController::class, 'showLoginForm'])->name('login');
 Route::post($loginPath, [AuthController::class, 'login'])
     ->name('login.process')
     ->middleware('throttle:5,1');
+
+Route::get('/lupa-password', [LupaPasswordController::class, 'formEmail'])->name('password.request');
+Route::post('/lupa-password', [LupaPasswordController::class, 'kirimLink'])
+    ->name('password.email')
+    ->middleware('throttle:5,1');
+Route::get('/reset-password/{token}', [LupaPasswordController::class, 'formReset'])->name('password.reset');
+Route::post('/reset-password', [LupaPasswordController::class, 'reset'])
+    ->name('password.update')
+    ->middleware('throttle:10,1');
 
 Route::get('/peminjam', [PeminjamanController::class, 'index'])->name('peminjaman.index');
 Route::get('/peminjam/pinjam', [PeminjamanController::class, 'formPinjam']);
