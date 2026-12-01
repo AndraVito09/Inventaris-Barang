@@ -190,7 +190,7 @@ class RiwayatController extends Controller
 
     private function labelStatus(Peminjaman $item): string
     {
-        if ($item->status_peminjaman === 'Hilang') {
+        if ($item->ada_hilang) {
             return 'Hilang';
         }
 
@@ -236,11 +236,12 @@ class RiwayatController extends Controller
     private function filterStatus(Builder $query, string $status): Builder
     {
         return $query
-            ->when($status === 'dipinjam', fn(Builder $q) => $q
-                ->whereNull('tgl_kembali')
-                ->where('status_peminjaman', '!=', 'Hilang'))
+            ->when(in_array($status, ['dipinjam', 'selesai', 'dikembalikan_terlambat'], true),
+                fn(Builder $q) => $q->whereDoesntHave('semuaItem', fn(Builder $i) => $i->where('status_peminjaman', 'Hilang')))
 
-            ->when($status === 'hilang', fn(Builder $q) => $q->where('status_peminjaman', 'Hilang'))
+            ->when($status === 'dipinjam', fn(Builder $q) => $q->whereNull('tgl_kembali'))
+
+            ->when($status === 'hilang', fn(Builder $q) => $q->whereHas('semuaItem', fn(Builder $i) => $i->where('status_peminjaman', 'Hilang')))
 
             ->when($status === 'selesai', fn(Builder $q) => $q
                 ->whereNotNull('tgl_kembali')

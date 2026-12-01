@@ -606,9 +606,7 @@
                         <tbody>
                             @forelse ($riwayat as $row)
                                 @php
-                                    // Status sama dengan halaman admin:
-                                    // Dipinjam / Selesai / Dikembalikan (Terlambat)
-                                    if ($row->status_peminjaman === 'Hilang') {
+                                    if ($row->ada_hilang) {
                                         $status = 'Hilang';
                                         $kelas  = 'badge-telat';
                                     } elseif ($row->tgl_kembali) {
@@ -675,7 +673,7 @@
                                             <span class="text-secondary">-</span>
                                         @endif
                                     </td>
-                                    <td data-label="Status"><span class="badge rounded-pill badge-riw {{ $kelas }}">{{ $status }}</span></td>
+                                    <td data-label="Status"><span class="badge rounded-pill badge-riw {{ $kelas }}">{{ $status }}</span>@if ($row->keterangan_hilang)<small class="d-block text-secondary mt-1">{{ $row->keterangan_hilang }}</small>@endif</td>
                                 </tr>
                             @empty
                                 <tr>
@@ -784,8 +782,6 @@
 
             const spasi = t => String(t).replace(/([A-Za-z]+)(\d+)/g, '$1 $2');
 
-            // Ubah kode singkatan (OR1, LMR1, LP1, dst.) jadi nama lengkap.
-            // Nama yang sudah lengkap dibiarkan, tidak ada "LAB" tambahan.
             const namaLengkap = k => {
                 const t = String(k ?? '').trim();
                 if (!t) return '';

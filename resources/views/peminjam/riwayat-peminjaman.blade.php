@@ -290,7 +290,7 @@
                     <tbody>
                         @forelse ($riwayat as $row)
                             @php
-                                if ($row->status_peminjaman === 'Hilang') {
+                                if ($row->ada_hilang) {
                                     $status = 'Hilang';
                                     $kelas  = 'badge-hilang';
                                 } elseif ($row->tgl_kembali) {
@@ -334,7 +334,7 @@
                                         <span class="text-secondary">-</span>
                                     @endif
                                 </td>
-                                <td data-label="Status"><span class="badge rounded-pill badge-status {{ $kelas }}">{{ $status }}</span></td>
+                                <td data-label="Status"><span class="badge rounded-pill badge-status {{ $kelas }}">{{ $status }}</span>@if ($row->keterangan_hilang)<small class="d-block text-secondary mt-1">{{ $row->keterangan_hilang }}</small>@endif</td>
                             </tr>
                         @empty
                             <tr>

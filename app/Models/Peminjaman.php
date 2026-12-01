@@ -30,7 +30,35 @@ class Peminjaman extends Model
     {
         $items = $this->relationLoaded('semuaItem') ? $this->semuaItem : collect([$this]);
 
-        return $items->map(fn ($i) => $i->barang->nama_barang ?? '-')->implode(', ');
+        return $items->map(fn ($i) => ($i->barang->nama_barang ?? '-') . ($i->status_peminjaman === 'Hilang' ? ' (hilang)' : ''))->implode(', ');
+    }
+
+    public function getJumlahHilangAttribute(): int
+    {
+        $items = $this->relationLoaded('semuaItem') ? $this->semuaItem : collect([$this]);
+
+        return $items->where('status_peminjaman', 'Hilang')->count();
+    }
+
+    public function getJumlahBarangAttribute(): int
+    {
+        return $this->relationLoaded('semuaItem') ? $this->semuaItem->count() : 1;
+    }
+
+    public function getAdaHilangAttribute(): bool
+    {
+        return $this->jumlah_hilang > 0;
+    }
+
+    public function getKeteranganHilangAttribute(): ?string
+    {
+        if (! $this->ada_hilang) {
+            return null;
+        }
+
+        return $this->jumlah_barang > 1
+            ? "{$this->jumlah_hilang} dari {$this->jumlah_barang} barang hilang"
+            : null;
     }
 
     public function getKodeTransaksiAttribute(): string

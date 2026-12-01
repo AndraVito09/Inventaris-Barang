@@ -313,7 +313,7 @@
         $adaFilterP = $cariP !== '' || $kategoriP !== '';
 
         $statusTransaksi = function ($item) {
-            if ($item->status_peminjaman === 'Hilang') {
+            if ($item->ada_hilang) {
                 return ['Hilang', 'b-merah'];
             }
 
@@ -442,6 +442,9 @@
                                         </td>
                                         <td class="col-status">
                                             <span class="badge rounded-pill badge-status {{ $kelas }}">{{ $statusItem }}</span>
+                                            @if ($item->keterangan_hilang)
+                                                <small class="d-block text-body-secondary mt-1">{{ $item->keterangan_hilang }}</small>
+                                            @endif
                                         </td>
                                     </tr>
                                 @empty
@@ -867,7 +870,7 @@
         ];
 
         $statusTransaksi = function ($item) {
-            if ($item->status_peminjaman === 'Hilang') {
+            if ($item->ada_hilang) {
                 return ['Hilang', 'b-merah'];
             }
 
@@ -1097,6 +1100,7 @@
                                                     'kode'   => $i->barang->kode_barcode ?? '-',
                                                     'jumlah' => $i->jumlah ?? 1,
                                                     'ket'    => $i->ket ?? '',
+                                                    'hilang' => $i->status_peminjaman === 'Hilang',
                                                 ])->values();
                                             @endphp
                                             <tr>
@@ -1130,6 +1134,9 @@
                                                 </td>
                                                 <td class="col-status">
                                                     <span class="badge rounded-pill badge-status {{ $kelas }}">{{ $statusItem }}</span>
+                                                    @if ($item->keterangan_hilang)
+                                                        <small class="d-block text-body-secondary mt-1">{{ $item->keterangan_hilang }}</small>
+                                                    @endif
                                                 </td>
                                                 <td class="col-aksi">
                                                     <button type="button" class="btn btn-outline-secondary btn-sm"
@@ -1485,7 +1492,7 @@
                     try { daftar = JSON.parse(d.daftar || '[]'); } catch (err) {}
                     daftar.forEach((b, i) => {
                         const tr = document.createElement('tr');
-                        [i + 1, b.nama, b.kode, b.jumlah, b.ket].forEach((v, k) => {
+                        [i + 1, b.nama + (b.hilang ? ' (HILANG)' : ''), b.kode, b.jumlah, b.ket].forEach((v, k) => {
                             const td = document.createElement('td');
                             td.textContent = v === null || v === '' ? '-' : v;
                             if (k === 3) td.className = 'text-center';
