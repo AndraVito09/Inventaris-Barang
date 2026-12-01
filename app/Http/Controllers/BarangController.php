@@ -1278,8 +1278,9 @@ class BarangController extends Controller
     {
         $nama = strtoupper(trim(preg_replace('/\s+/', ' ', $label)));
 
+        // LAB PPLG 1 => PPLG1, LAB PPLG 2 => PPLG2, dst.
         if (preg_match('/^LAB PPLG ?(\d*)$/', $nama, $m)) {
-            return 'LP' . $m[1];
+            return 'PPLG' . $m[1];
         }
 
         if (preg_match('/^KELAS ORACLE ?(\d*)$/', $nama, $m)) {
