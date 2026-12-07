@@ -1270,7 +1270,7 @@
                         <input type="file" id="fileImport" class="form-control w-auto flex-grow-1"
                                accept=".xlsx,.csv" aria-label="Pilih file import">
                         <button type="button" class="btn btn-outline-secondary" id="btnTemplateImport">
-                            <i class="bi bi-file-earmark-arrow-down me-1"></i> Download template (CSV)
+                            <i class="bi bi-file-earmark-arrow-down me-1"></i> Download template (Excel)
                         </button>
                     </div>
 
@@ -3206,21 +3206,159 @@
                 btnProses.disabled = valid.length === 0;
             });
 
-            /* ---------- Template CSV ---------- */
-            byId('btnTemplateImport').addEventListener('click', () => {
-                const contoh = [
+            /* ---------- Template Excel (.xlsx) ---------- */
+            const TABEL_CRC = (() => {
+                const t = new Uint32Array(256);
+                for (let n = 0; n < 256; n++) {
+                    let c = n;
+                    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+                    t[n] = c >>> 0;
+                }
+                return t;
+            })();
+            const crc32 = b => {
+                let c = 0xFFFFFFFF;
+                for (let i = 0; i < b.length; i++) c = TABEL_CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8);
+                return (c ^ 0xFFFFFFFF) >>> 0;
+            };
+
+            const buatZip = berkas => {
+                const enc = new TextEncoder();
+                const bagian = [];
+                const pusat = [];
+                let offset = 0;
+                const tulis = (len, isi) => { const v = new DataView(new ArrayBuffer(len)); isi(v); return new Uint8Array(v.buffer); };
+
+                berkas.forEach(([nama, teks]) => {
+                    const n = enc.encode(nama);
+                    const d = enc.encode(teks);
+                    const crc = crc32(d);
+                    const lokal = tulis(30, v => {
+                        v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true);
+                        v.setUint16(8, 0, true); v.setUint16(10, 0, true); v.setUint16(12, 0x21, true);
+                        v.setUint32(14, crc, true); v.setUint32(18, d.length, true); v.setUint32(22, d.length, true);
+                        v.setUint16(26, n.length, true); v.setUint16(28, 0, true);
+                    });
+                    const dir = tulis(46, v => {
+                        v.setUint32(0, 0x02014b50, true); v.setUint16(4, 20, true); v.setUint16(6, 20, true); v.setUint16(8, 0x0800, true);
+                        v.setUint16(10, 0, true); v.setUint16(12, 0, true); v.setUint16(14, 0x21, true);
+                        v.setUint32(16, crc, true); v.setUint32(20, d.length, true); v.setUint32(24, d.length, true);
+                        v.setUint16(28, n.length, true); v.setUint32(42, offset, true);
+                    });
+                    bagian.push(lokal, n, d);
+                    pusat.push(dir, n);
+                    offset += lokal.length + n.length + d.length;
+                });
+
+                const ukuranPusat = pusat.reduce((a, b) => a + b.length, 0);
+                const akhir = tulis(22, v => {
+                    v.setUint32(0, 0x06054b50, true);
+                    v.setUint16(8, berkas.length, true); v.setUint16(10, berkas.length, true);
+                    v.setUint32(12, ukuranPusat, true); v.setUint32(16, offset, true);
+                });
+                return new Blob([...bagian, ...pusat, akhir], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            };
+
+            const hurufKolom = i => String.fromCharCode(65 + i);
+            const xmlEsc = t => String(t ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+            /* Baris pertama = judul kolom (gaya tebal + emas). Angka ditulis sebagai angka, lainnya sebagai teks. */
+            const buatSheet = (baris, lebar) => {
+                const rows = baris.map((b, r) => {
+                    const cells = b.map((v, i) => {
+                        const ref = hurufKolom(i) + (r + 1);
+                        const gaya = r === 0 ? 1 : 2;
+                        if (typeof v === 'number') return `<c r="${ref}" s="${gaya}"><v>${v}</v></c>`;
+                        return `<c r="${ref}" t="inlineStr" s="${gaya}"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+                    }).join('');
+                    return `<row r="${r + 1}">${cells}</row>`;
+                }).join('');
+                const cols = lebar.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+                return '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?' + '>'
+                    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                    + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+                    + `<cols>${cols}</cols><sheetData>${rows}</sheetData></worksheet>`;
+            };
+
+            const buatTemplateXlsx = () => {
+                const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+                const nsRel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+                const nsPaket = 'http://schemas.openxmlformats.org/package/2006/relationships';
+                const xml = '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?' + '>';
+
+                const kunciRuang = Object.keys(RUANG);
+                const kunciTempat = Object.keys(TEMPAT);
+
+                const sheetData = buatSheet([
                     ['Nama Barang', 'Kode Barang', 'Kategori', 'Merk/Type', 'Ruang', 'Tempat', 'Kondisi', 'Keterangan', 'Catatan', 'Jumlah'],
-                    ['Komputer', 'KMP', KATEGORI[0] ? KATEGORI[0].nama : 'Elektronik', 'Lenovo / V14', Object.keys(RUANG)[0] || '', Object.keys(TEMPAT)[0] || '', 'Baik', 'Tersedia', '', 5],
-                ];
-                const sel = v => {
-                    const t = String(v ?? '');
-                    return /[";\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
-                };
-                const csv = '\uFEFF' + contoh.map(r => r.map(sel).join(';')).join('\r\n');
-                const alamat = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                    ['Komputer', 'KMP', KATEGORI[0] ? KATEGORI[0].nama : 'Elektronik', 'Lenovo / V14',
+                        kunciRuang[0] ? RUANG[kunciRuang[0]] : '', kunciTempat[0] ? TEMPAT[kunciTempat[0]] : '',
+                        'Baik', 'Tersedia', '', 5],
+                ], [22, 14, 18, 22, 18, 18, 12, 14, 28, 9]);
+
+                const maks = Math.max(KATEGORI.length, kunciRuang.length, kunciTempat.length, 3);
+                const petunjuk = [['Kategori', 'Ruang', 'Tempat', 'Kondisi', 'Keterangan']];
+                for (let i = 0; i < maks; i++) {
+                    petunjuk.push([
+                        KATEGORI[i] ? KATEGORI[i].nama : '',
+                        kunciRuang[i] ? RUANG[kunciRuang[i]] : '',
+                        kunciTempat[i] ? TEMPAT[kunciTempat[i]] : '',
+                        ['Baik', 'Rusak', 'Diperbaiki'][i] || '',
+                        ['Tersedia', 'Digunakan'][i] || '',
+                    ]);
+                }
+                const sheetPetunjuk = buatSheet(petunjuk, [22, 22, 22, 14, 14]);
+
+                return buatZip([
+                    ['[Content_Types].xml', xml
+                        + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                        + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                        + '<Default Extension="xml" ContentType="application/xml"/>'
+                        + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+                        + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+                        + '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+                        + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+                        + '</Types>'],
+                    ['_rels/.rels', xml
+                        + `<Relationships xmlns="${nsPaket}">`
+                        + `<Relationship Id="rId1" Type="${nsRel}/officeDocument" Target="xl/workbook.xml"/>`
+                        + '</Relationships>'],
+                    ['xl/workbook.xml', xml
+                        + `<workbook xmlns="${ns}" xmlns:r="${nsRel}"><sheets>`
+                        + '<sheet name="Data Barang" sheetId="1" r:id="rId1"/>'
+                        + '<sheet name="Petunjuk" sheetId="2" r:id="rId2"/>'
+                        + '</sheets></workbook>'],
+                    ['xl/_rels/workbook.xml.rels', xml
+                        + `<Relationships xmlns="${nsPaket}">`
+                        + `<Relationship Id="rId1" Type="${nsRel}/worksheet" Target="worksheets/sheet1.xml"/>`
+                        + `<Relationship Id="rId2" Type="${nsRel}/worksheet" Target="worksheets/sheet2.xml"/>`
+                        + `<Relationship Id="rId3" Type="${nsRel}/styles" Target="styles.xml"/>`
+                        + '</Relationships>'],
+                    ['xl/styles.xml', xml
+                        + `<styleSheet xmlns="${ns}">`
+                        + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+                        + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+                        + '<fill><patternFill patternType="solid"><fgColor rgb="FFF1B53D"/><bgColor indexed="64"/></patternFill></fill></fills>'
+                        + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
+                        + '<border><left style="thin"><color rgb="FF999999"/></left><right style="thin"><color rgb="FF999999"/></right>'
+                        + '<top style="thin"><color rgb="FF999999"/></top><bottom style="thin"><color rgb="FF999999"/></bottom><diagonal/></border></borders>'
+                        + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+                        + '<cellXfs count="3">'
+                        + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+                        + '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>'
+                        + '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>'
+                        + '</cellXfs></styleSheet>'],
+                    ['xl/worksheets/sheet1.xml', sheetData],
+                    ['xl/worksheets/sheet2.xml', sheetPetunjuk],
+                ]);
+            };
+
+            byId('btnTemplateImport').addEventListener('click', () => {
+                const alamat = URL.createObjectURL(buatTemplateXlsx());
                 const a = document.createElement('a');
                 a.href = alamat;
-                a.download = 'template-import-barang.csv';
+                a.download = 'template-import-barang.xlsx';
                 document.body.append(a);
                 a.click();
                 a.remove();
