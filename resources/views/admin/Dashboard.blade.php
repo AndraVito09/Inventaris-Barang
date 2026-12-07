@@ -176,56 +176,45 @@
         .papan-ringkas { box-shadow: 0 8px 24px rgba(11, 36, 71, .07); }
         .papan-kepala { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .25rem 1rem; }
 
-        /* ===== Kartu statistik kondisi barang (sama dengan halaman peminjam) ===== */
+        /* ===== Ringkasan kondisi barang (sama dengan halaman peminjam) ===== */
         .kondisi {
             list-style: none; margin: 0; padding: 0;
-            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
         }
         .kondisi li {
-            display: flex; flex-direction: column; min-width: 0; padding: 14px 16px;
-            background: var(--kartu); border: 1px solid var(--bs-border-color); border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(11, 36, 71, .08);
-            transition: transform .15s ease, border-color .15s ease;
+            min-width: 0;
+            display: flex; flex-direction: column; gap: 4px;
+            padding: 16px 18px;
+            border-radius: 16px;
+            background: color-mix(in srgb, var(--c) 9%, var(--kartu));
+            border: 1px solid color-mix(in srgb, var(--c) 24%, var(--bs-border-color));
         }
-        .kondisi li:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
-        .kondisi li:hover .ikon-stat { transform: scale(1.08); }
         .kondisi .kartu-atas { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-        .kondisi .nama { font-weight: 600; font-size: .95rem; }
-        .kondisi .ikon-stat {
-            width: 32px; height: 32px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
-            border-radius: 9px; font-size: 1rem; color: var(--c);
-            background: color-mix(in srgb, var(--c) 16%, transparent);
-            transition: transform .15s ease;
+        .kondisi .nama {
+            font-size: .82rem; font-weight: 600;
+            letter-spacing: .04em; text-transform: uppercase;
+            color: var(--bs-secondary-color);
         }
-        .kondisi .jumlah { margin-top: 10px; font-size: clamp(1.5rem, 3.5vw, 1.9rem); font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--bs-body-color); }
-        .kondisi .ket { margin-top: 6px; font-size: .8rem; color: var(--bs-secondary-color); }
-
-        .kondisi .bar {
-            margin-top: 12px; height: 6px; border-radius: 999px;
-            background: color-mix(in srgb, var(--c) 12%, transparent);
-            overflow: hidden;
+        .kondisi .ikon { flex-shrink: 0; font-size: 1.25rem; line-height: 1; color: var(--c); }
+        .kondisi .jumlah {
+            display: block; margin-top: 10px;
+            font-size: clamp(1.5rem, 3vw, 1.8rem);
+            font-weight: 800; line-height: 1.1; letter-spacing: -.02em;
+            font-variant-numeric: tabular-nums;
+            color: var(--bs-body-color);
         }
-        .kondisi .bar i {
-            display: block; height: 100%; border-radius: 999px;
-            background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, transparent), var(--c));
-            transition: width .8s ease;
-        }
-
-        /* Kartu Total: lebar penuh, horizontal, jadi sorotan utama */
+        .kondisi .ket { font-size: .82rem; line-height: 1.35; color: var(--bs-secondary-color); }
+        /* Total: kartu terbalik (gelap di mode terang, terang di mode gelap) */
         .kondisi li.k-total {
-            grid-column: 1 / -1;
-            flex-direction: row; align-items: center; gap: 18px;
-            padding: 18px 22px;
-            background: linear-gradient(135deg, color-mix(in srgb, var(--c-total) 88%, #000) 0%, var(--c-total) 100%);
-            border-color: transparent;
-            box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--c-total) 70%, transparent);
+            grid-column: span 2;
+            background: var(--bs-body-color);
+            border-color: var(--bs-body-color);
         }
-        .kondisi li.k-total .kartu-atas { flex-direction: column; align-items: flex-start; gap: 6px; }
-        .kondisi li.k-total .ikon-stat { width: 40px; height: 40px; font-size: 1.2rem; color: #fff; background: rgba(255, 255, 255, .22); }
-        .kondisi li.k-total .nama { color: #fff; font-size: 1rem; font-weight: 700; }
-        .kondisi li.k-total .jumlah { margin-top: 0; margin-left: auto; font-size: clamp(2.2rem, 6vw, 2.9rem); color: #fff; letter-spacing: -.03em; }
-        .kondisi li.k-total .ket { margin-top: 0; margin-left: 8px; color: rgba(255, 255, 255, .85); font-size: .85rem; }
-        .kondisi li.k-total .bar { display: none; }
+        .kondisi li.k-total .nama { color: color-mix(in srgb, var(--kartu) 72%, transparent); }
+        .kondisi li.k-total .ikon { color: var(--emas); }
+        .kondisi li.k-total .jumlah { color: var(--kartu); font-size: clamp(2rem, 4.5vw, 2.5rem); }
+        .kondisi li.k-total .ket { color: color-mix(in srgb, var(--kartu) 65%, transparent); }
 
         .k-total      { --c: var(--c-total); }
         .k-baik       { --c: var(--c-baik); }
@@ -272,9 +261,8 @@
             .layanan { padding: 1.5rem; }
             .daftar .list-group-item { grid-template-columns: 1fr; gap: 2px; }
             .kondisi { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .kondisi li { padding: 12px 14px; }
-            .kondisi li.k-total { padding: 14px 18px; gap: 14px; }
-            .kondisi li.k-total .ikon-stat { width: 36px; height: 36px; font-size: 1.05rem; }
+            .kondisi li { padding: 14px 16px; border-radius: 14px; }
+            .kondisi .jumlah { margin-top: 8px; }
             .aturan { padding: 1rem !important; margin-top: 2rem !important; margin-bottom: 2rem !important; }
             .topbar { padding-left: max(1rem, env(safe-area-inset-left)) !important; padding-right: max(1rem, env(safe-area-inset-right)) !important; }
         }
@@ -282,10 +270,6 @@
         @media (max-width: 399.98px) {
             .logo { width: 44px; height: 44px; }
             .brand-teks { font-size: 1.1rem; }
-            .kondisi li { padding: 10px 12px; }
-            .kondisi .nama { font-size: .88rem; }
-            .kondisi li.k-total .jumlah { font-size: 1.9rem; }
-            .kondisi li.k-total .ket { display: none; }
             .papan { border-radius: 12px; }
             .layanan { padding: 1.25rem; }
             footer { font-size: .8rem; }
@@ -300,8 +284,8 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .layanan, .side-link, .kondisi li, .kondisi .ikon-stat, .kondisi .bar i { transition: none; }
-            .layanan:hover, .kondisi li:hover, .kondisi li:hover .ikon-stat { transform: none; }
+            .layanan, .side-link { transition: none; }
+            .layanan:hover { transform: none; }
         }
     </style>
 </head>
@@ -313,17 +297,15 @@
         $fotoUser = $user->foto ? asset('storage/' . $user->foto) : null;
 
         $total = (int) ($totalBarang ?? 0);
-        $dasar = max($total, 1);
-        $lebar = fn ($n) => round(min($n / $dasar * 100, 100), 2);
 
         $ringkasan = [
-            ['kelas' => 'k-total',      'nama' => 'Total', 'ikon' => 'bi-box-seam',      'jumlah' => $total],
-            ['kelas' => 'k-baik',       'nama' => 'Baik', 'ikon' => 'bi-check-circle',       'jumlah' => (int) ($barangBaik ?? 0)],
-            ['kelas' => 'k-rusak',      'nama' => 'Rusak', 'ikon' => 'bi-x-circle',      'jumlah' => (int) ($barangRusak ?? 0)],
-            ['kelas' => 'k-diperbaiki', 'nama' => 'Diperbaiki', 'ikon' => 'bi-wrench-adjustable', 'jumlah' => (int) ($barangDiperbaiki ?? 0)],
-            ['kelas' => 'k-dipakai',    'nama' => 'Digunakan', 'ikon' => 'bi-person-check',    'jumlah' => (int) ($barangDipakai ?? 0)],
-            ['kelas' => 'k-dipinjam',   'nama' => 'Dipinjam', 'ikon' => 'bi-arrow-left-right',   'jumlah' => (int) ($sedangDipinjam ?? 0)],
-            ['kelas' => 'k-hilang',     'nama' => 'Hilang', 'ikon' => 'bi-question-circle',     'jumlah' => (int) ($barangHilang ?? 0)],
+            ['kelas' => 'k-total',      'nama' => 'Total',      'ikon' => 'bi-box-seam',          'ket' => 'Seluruh barang di inventaris', 'jumlah' => $total],
+            ['kelas' => 'k-baik',       'nama' => 'Baik',       'ikon' => 'bi-check-circle',      'ket' => 'Siap dipakai dan dipinjam',    'jumlah' => (int) ($barangBaik ?? 0)],
+            ['kelas' => 'k-rusak',      'nama' => 'Rusak',      'ikon' => 'bi-x-circle',          'ket' => 'Perlu diperbaiki',             'jumlah' => (int) ($barangRusak ?? 0)],
+            ['kelas' => 'k-diperbaiki', 'nama' => 'Diperbaiki', 'ikon' => 'bi-wrench-adjustable', 'ket' => 'Sedang dalam perbaikan',      'jumlah' => (int) ($barangDiperbaiki ?? 0)],
+            ['kelas' => 'k-dipakai',    'nama' => 'Digunakan',  'ikon' => 'bi-person-check',      'ket' => 'Sedang dipakai di lab',        'jumlah' => (int) ($barangDipakai ?? 0)],
+            ['kelas' => 'k-dipinjam',   'nama' => 'Dipinjam',   'ikon' => 'bi-arrow-left-right',  'ket' => 'Belum dikembalikan',           'jumlah' => (int) ($sedangDipinjam ?? 0)],
+            ['kelas' => 'k-hilang',     'nama' => 'Hilang',     'ikon' => 'bi-question-circle',   'ket' => 'Belum ditemukan',              'jumlah' => (int) ($barangHilang ?? 0)],
         ];
     @endphp
 
@@ -442,11 +424,10 @@
                                 <li class="{{ $r['kelas'] }}">
                                     <div class="kartu-atas">
                                         <span class="nama">{{ $r['nama'] }}</span>
-                                        <span class="ikon-stat" aria-hidden="true"><i class="bi {{ $r['ikon'] }}"></i></span>
+                                        <i class="bi {{ $r['ikon'] }} ikon" aria-hidden="true"></i>
                                     </div>
                                     <span class="jumlah">{{ $r['jumlah'] }}</span>
-                                    <span class="bar" aria-hidden="true"><i style="width: {{ $lebar($r['jumlah']) }}%"></i></span>
-                                    <span class="ket">{{ $loop->first ? 'Seluruh barang' : round($r['jumlah'] / $dasar * 100) . '% dari total' }}</span>
+                                    <span class="ket">{{ $r['ket'] }}</span>
                                 </li>
                             @endforeach
                         </ul>
