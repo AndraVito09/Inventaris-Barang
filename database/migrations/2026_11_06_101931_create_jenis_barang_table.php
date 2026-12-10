@@ -17,6 +17,11 @@ return new class extends Migration
             $table->string('foto_barang')->nullable();
             $table->timestamps();
         });
+
+        Schema::table('barang', function (Blueprint $table) {
+            $table->unsignedBigInteger('id_jenis_barang')->nullable()->change();
+            $table->foreign('id_jenis_barang')->references('id_jenis_barang')->on('jenis_barang')->onDelete('set null');
+        });
     }
 
     /**
@@ -24,6 +29,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::table('barang', function (Blueprint $table) {
+            $table->dropForeign(['id_jenis_barang']);
+        });
+
         Schema::dropIfExists('jenis_barang');
     }
 };
