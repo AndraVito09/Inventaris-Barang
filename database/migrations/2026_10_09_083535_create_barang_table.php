@@ -20,7 +20,6 @@ return new class extends Migration
             $table->enum('status_barang', ['Tersedia', 'Dipinjam'])->default('Tersedia');
             $table->timestamps();
 
-            $table->foreign('id_jenis_barang')->references('id_jenis_barang')->on('jenis_barang')->onDelete('set null');
             $table->foreign('id_kategori')->references('id_kategori')->on('kategori');
         });
     }
