@@ -9,8 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('barang', function (Blueprint $table) {
-            $table->string('ruang', 20)->nullable()->after('id_kategori');
-            $table->string('lemari', 20)->nullable()->after('ruang');
+            if (!Schema::hasColumn('barang', 'ruang')) {
+                $table->string('ruang', 20)->nullable()->after('id_kategori');
+            }
+            if (!Schema::hasColumn('barang', 'lemari')) {
+                $table->string('lemari', 20)->nullable();
+            }
         });
 
         // Kode lama "BRG-0001" cuma 8 karakter, yang baru bisa sampai ~25.
@@ -28,7 +32,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('barang', function (Blueprint $table) {
-            $table->dropColumn(['ruang', 'lemari']);
+            if (Schema::hasColumn('barang', 'ruang')) {
+                $table->dropColumn('ruang');
+            }
         });
         Schema::table('kategori', function (Blueprint $table) {
             $table->dropColumn('kode_kategori');
